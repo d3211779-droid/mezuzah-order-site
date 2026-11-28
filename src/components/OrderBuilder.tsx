@@ -12,6 +12,7 @@ import {
   type ItemValues,
 } from "@/lib/validation";
 import ColorPicker from "./ColorPicker";
+import CustomDesignCard from "./CustomDesignCard";
 import FillPicker from "./FillPicker";
 import GoodToKnow from "./GoodToKnow";
 import ModelPicker from "./ModelPicker";
@@ -171,6 +172,7 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
                 blur("model");
               }}
             />
+            <CustomDesignCard />
           </SectionCard>
 
           <SectionCard id="section-color" step={2} title="בחרו צבע" error={shown("color")}>

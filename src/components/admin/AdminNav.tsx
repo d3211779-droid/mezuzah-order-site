@@ -10,6 +10,7 @@ type NavLink = { href: string; label: string; match: (path: string) => boolean }
 const LINKS: NavLink[] = [
   { href: "/admin", label: "ראשי", match: (p) => p === "/admin" },
   { href: "/admin/orders", label: "הזמנות", match: (p) => p.startsWith("/admin/orders") },
+  { href: "/admin/custom-requests", label: "בקשות לעיצוב אישי", match: (p) => p.startsWith("/admin/custom-requests") },
   { href: "/admin/models", label: "דגמים", match: (p) => p.startsWith("/admin/models") },
   { href: "/admin/colors", label: "צבעים", match: (p) => p.startsWith("/admin/colors") },
   { href: "/admin/fills", label: "מילויים", match: (p) => p.startsWith("/admin/fills") },
