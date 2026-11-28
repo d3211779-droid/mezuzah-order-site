@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import StatusBadge from "@/components/admin/StatusBadge";
+import ModelPhoto from "@/components/admin/ModelPhoto";
 import Swatch from "@/components/Swatch";
 import { fetchOrders, formatOrderDate, statusInfo, unitCount, unitsLabel, type OrderStatus } from "@/lib/admin/orders";
+import { builtInOutline } from "@/lib/catalog/mask";
 import { formatPrice } from "@/lib/money";
 import { createSessionSupabase } from "@/lib/supabase/server";
 
@@ -83,11 +85,11 @@ export default async function AdminDashboardPage() {
                   className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-white p-3 shadow-sm transition hover:border-gold sm:flex-nowrap"
                 >
                   {firstItem?.model_image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ModelPhoto
                       src={firstItem.model_image_url}
                       alt=""
-                      className="h-14 w-14 shrink-0 rounded-lg border border-line bg-white object-contain"
+                      mask={builtInOutline(firstItem.model_image_url)}
+                      className="h-14 w-14 shrink-0 rounded-lg"
                     />
                   )}
                   <div className="min-w-0 flex-1 basis-40">

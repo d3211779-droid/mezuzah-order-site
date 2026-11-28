@@ -6,6 +6,7 @@ import type { AdminModel } from "@/lib/admin/catalog";
 import { uploadModelImage } from "@/lib/admin/upload";
 import { agorotToInput, parseShekels } from "@/lib/money";
 import { ErrorLine, MoveButtons, PositionField, Toggle, inputClass, primaryButton, secondaryButton, useRun } from "./catalog-ui";
+import ModelPhoto from "./ModelPhoto";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
@@ -99,11 +100,11 @@ function ModelCard({ model, position, isFirst, isLast }: { model: AdminModel; po
       }`}
     >
       <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <ModelPhoto
           src={model.image_url}
           alt={`תמונת הדגם ${model.name}`}
-          className={`h-48 w-full rounded-xl border border-line bg-white object-contain ${model.active ? "" : "opacity-50 grayscale"}`}
+          mask={model.mask_body_url}
+          className={`h-48 w-full rounded-xl ${model.active ? "" : "opacity-50 grayscale"}`}
         />
         <span className="absolute start-2 top-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-brown px-2 text-sm font-bold text-white">
           {position}

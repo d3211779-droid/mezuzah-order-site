@@ -2,27 +2,18 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
+import { masked } from "@/lib/catalog/mask";
 import type { Model, ModelFit } from "@/lib/catalog/types";
 
 /** Share of the box height the mezuzah itself should fill, the same for every model. */
 const TARGET_HEIGHT = 0.8;
-
-/** Softens the hard edge of the square source photo so it blends into the box. */
-const FEATHER =
-  "linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent)";
 
 /** CSS-only normalisation: same size, same centre, straightened if the photo leans. */
 function fitStyle({ cx, cy, h, tilt = 0 }: ModelFit): CSSProperties {
   const scale = (TARGET_HEIGHT * 1024) / h;
   const x = ((512 - cx) / 1024) * scale * 100;
   const y = ((512 - cy) / 1024) * scale * 100;
-  return {
-    transform: `translate(${x}%, ${y}%) scale(${scale}) rotate(${tilt}deg)`,
-    maskImage: FEATHER,
-    maskComposite: "intersect",
-    WebkitMaskImage: FEATHER,
-    WebkitMaskComposite: "source-in",
-  };
+  return { transform: `translate(${x}%, ${y}%) scale(${scale}) rotate(${tilt}deg)` };
 }
 
 /** Live colours for the preview. Both come from the catalog's hex values. */
@@ -33,20 +24,6 @@ function isDark(hex: string) {
   return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 45;
 }
 
-/** Positions a layer exactly over the (object-contain) photo and cuts it with an alpha mask. */
-function masked(url: string): CSSProperties {
-  return {
-    maskImage: `url(${url})`,
-    maskSize: "contain",
-    maskRepeat: "no-repeat",
-    maskPosition: "center",
-    WebkitMaskImage: `url(${url})`,
-    WebkitMaskSize: "contain",
-    WebkitMaskRepeat: "no-repeat",
-    WebkitMaskPosition: "center",
-  };
-}
-
 const photoLayer = (src: string): CSSProperties => ({
   backgroundImage: `url(${src})`,
   backgroundSize: "contain",
@@ -55,7 +32,7 @@ const photoLayer = (src: string): CSSProperties => ({
 });
 
 /**
- * Layered colour preview on top of the untouched photo:
+ * Layered colour preview on top of the photo:
  *  1. body colour, multiplied into the mezuzah silhouette only (keeps all shading),
  *  2. for dark colours, the photo's shading is blended back so details do not vanish,
  *  3. fill colour inside the engraved design only, with the photo's shading multiplied on top.
@@ -101,21 +78,21 @@ type Props = {
   className?: string;
   sizes: string;
   preload?: boolean;
-  /** Apply the shared size/centre/straightening so every model looks alike (gallery, summary). */
-  fit?: boolean;
   tint?: Tint;
 };
 
 /**
- * Model photo inside a fixed, clean box. object-contain keeps the whole mezuzah
- * visible (never cropped); if the file fails to load a neutral fallback is shown.
+ * Model photo inside a fixed white box, with the shared size/centre/straightening so every model looks
+ * alike. object-contain keeps the whole mezuzah visible (never cropped). A photo that has an outline
+ * mask is cut to it, so its own background (some files have a checkerboard drawn into them) never
+ * shows; a photo without one is shown as it is, with white behind any transparency.
+ * If the file fails to load a neutral fallback is shown.
  */
 export default function ModelImage({
   model,
   className = "aspect-square w-full",
   sizes,
   preload = false,
-  fit = true,
   tint,
 }: Props) {
   const [failed, setFailed] = useState(false);
@@ -127,7 +104,7 @@ export default function ModelImage({
           התמונה תתעדכן בקרוב
         </span>
       ) : (
-        <span className="absolute inset-0 isolate" style={fit && model.fit ? fitStyle(model.fit) : undefined}>
+        <span className="absolute inset-0 isolate" style={model.fit ? fitStyle(model.fit) : undefined}>
           <Image
             src={model.imageUrl}
             alt={`מזוזה בדגם ${model.name}`}
@@ -137,6 +114,7 @@ export default function ModelImage({
             preload={preload}
             sizes={sizes}
             className="object-contain"
+            style={model.maskBodyUrl ? masked(model.maskBodyUrl) : undefined}
             onError={() => setFailed(true)}
           />
           {tint && <TintLayers model={model} tint={tint} />}

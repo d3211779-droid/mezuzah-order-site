@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import StatusSelect from "@/components/admin/StatusSelect";
+import ModelPhoto from "@/components/admin/ModelPhoto";
 import Swatch from "@/components/Swatch";
 import {
   ORDER_STATUSES,
@@ -16,6 +17,7 @@ import {
   unitsLabel,
   type OrderStatus,
 } from "@/lib/admin/orders";
+import { builtInOutline } from "@/lib/catalog/mask";
 import { formatPrice } from "@/lib/money";
 import { createSessionSupabase } from "@/lib/supabase/server";
 
@@ -135,11 +137,11 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   <Link href={`/admin/orders/${o.id}`} className="flex gap-4 rounded-xl outline-offset-4">
                     {firstItem?.model_image_url && (
                       <div className="relative shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <ModelPhoto
                           src={firstItem.model_image_url}
                           alt=""
-                          className="h-20 w-20 rounded-xl border border-line bg-white object-contain"
+                          mask={builtInOutline(firstItem.model_image_url)}
+                          className="h-20 w-20 rounded-xl"
                         />
                         {more > 0 && (
                           <span

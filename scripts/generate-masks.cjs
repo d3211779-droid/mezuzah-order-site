@@ -1,11 +1,12 @@
 /**
  * Builds the two alpha masks the live colour preview needs for every model photo:
- *   <id>-body.png  - silhouette of the mezuzah (so body colour never leaks onto the background)
+ *   <id>-body.png  - the exact outline of the mezuzah. The site cuts the photo with it, so the model sits
+ *                    on plain white, and clips the body colour to it
  *   <id>-fill.png  - the engraved design area (so fill colour stays inside the cut-out)
  *
  * The original JPEGs are never modified. The photos have no transparency and a baked-in
- * checkerboard background, so the silhouette is a hand-measured polygon per image and the
- * design area is found automatically from the (contrast-stretched) shading.
+ * checkerboard background, so both polygons are hand-measured per image. The design area is
+ * found automatically from the (contrast-stretched) shading.
  *
  * Usage:  node scripts/generate-masks.cjs [--debug <dir>]
  */
@@ -20,7 +21,8 @@ const debugIdx = process.argv.indexOf("--debug");
 const DEBUG_DIR = debugIdx > -1 ? process.argv[debugIdx + 1] : null;
 
 /**
- * silhouette: polygon of the whole mezuzah (source pixels)
+ * outline:    precise outer edge of the mezuzah, rounded corners included (source pixels)
+ * silhouette: coarser polygon, kept just inside the edge; only bounds the search for the design
  * side:       polygon of the dark side face that must never count as "design"
  * mode:       "dark"     design = very dark engraved pixels (holes)
  *             "enclosed" design = areas enclosed by the engraved outline
@@ -28,46 +30,91 @@ const DEBUG_DIR = debugIdx > -1 ? process.argv[debugIdx + 1] : null;
  */
 const MODELS = {
   "flame-large": {
+    outline: [
+      [408.5, 124], [411, 119], [416, 117], [440, 115.5], [470, 114], [530, 115.5], [585, 117.5], [590, 120], [592.5, 126],
+      [593, 200], [590.5, 500], [588.5, 912], [587, 918], [583, 921], [477, 944.5], [471, 945.5], [465, 944],
+      [417, 915.8], [413.2, 912.5], [411.8, 906], [408.8, 500],
+    ],
     silhouette: [[409, 117], [470, 113], [591, 118], [588, 915], [473, 939], [410, 922]],
     side: [[405, 100], [472, 100], [473, 945], [405, 930]],
     mode: "dark", t: 30,
   },
   "flame-small": {
+    outline: [
+      [444.4, 97], [447, 93.5], [453, 91], [520, 92.5], [588, 94.5], [595, 96.5], [599.5, 101], [629, 141.5], [631, 146],
+      [629, 179], [605, 500], [576.5, 871], [573, 928], [570, 932.5], [534, 943.5], [529, 945], [520, 945.2],
+      [364, 941], [360.5, 939], [360.5, 934], [366, 875], [402.5, 510], [436.8, 179],
+    ],
     silhouette: [[447, 93], [594, 95], [631, 142], [605, 500], [572, 934], [526, 945], [360, 939], [402, 510]],
     side: [[594, 90], [640, 140], [575, 940], [526, 950]],
     mode: "dark", t: 30,
   },
   "flame-side-large": {
+    outline: [
+      [376, 63], [378.5, 60], [386, 58], [440, 56.6], [492, 56], [540, 57], [598, 57.6], [601.6, 60], [602.8, 65],
+      [602.5, 150], [596.5, 500], [591, 900], [590.5, 948], [588, 952.5], [583, 954.5], [500, 987.5], [493, 989.2], [486, 987.5],
+      [385, 946], [381.5, 943], [380.3, 937], [379.5, 900], [377.5, 500], [376, 150],
+    ],
     silhouette: [[376, 63], [603, 63], [596, 500], [595, 948], [489, 990], [379, 926]],
     side: null,
     mode: "dark", t: 22, close: 2, box: [390, 120, 596, 640],
   },
   "flame-side-small": {
+    outline: [
+      [405.2, 76], [406.8, 69.5], [409, 66.5], [414, 64.4], [450, 60.5], [490, 56.3], [505, 55.8], [560, 58], [622, 64], [628.5, 65.6],
+      [631.5, 69], [632.4, 75], [628.6, 153], [610, 519], [591, 901], [589, 946], [587, 950], [583, 952],
+      [499, 982], [492, 983.3], [483, 982.6], [478, 980], [381, 930.4], [377.5, 928], [376.2, 924], [376.2, 905], [390, 519], [402.5, 154],
+    ],
     silhouette: [[405, 72], [439, 62], [598, 61], [631, 70], [609, 519], [586, 945], [489, 977], [378, 925], [390, 519]],
     side: null,
     mode: "dark", t: 22, close: 3, box: [395, 130, 620, 520],
   },
   "shin-large": {
+    outline: [
+      [406.6, 88], [407.6, 81], [411, 77.5], [418, 76], [450, 74.2], [540, 73.3], [609, 75.3], [613, 78], [614.6, 82],
+      [615.2, 110], [614, 168], [611, 500], [607.2, 898], [606.8, 950], [606, 958], [604, 961], [599, 963],
+      [539, 979.8], [532, 980.2], [525, 978.8], [406, 954.2], [402, 952.2], [400.6, 948], [399.4, 897], [403.5, 500],
+    ],
     silhouette: [[407, 79], [615, 79], [611, 300], [609, 958], [537, 974], [399, 943], [403, 500]],
     side: [[544, 70], [620, 70], [612, 960], [537, 980]],
     mode: "enclosed", t: 25, box: [395, 150, 575, 830],
   },
   "shin-regular-large": {
+    outline: [
+      [396.8, 87], [397.6, 81.2], [401, 78], [415, 73.6], [440, 69.4], [451, 67], [465, 67.2], [505, 68.4], [583, 71.5], [590, 72.8], [594, 76], [595, 81],
+      [594.6, 150], [594, 500], [592, 928], [591.6, 960], [590, 963.4], [585, 965],
+      [462, 982.8], [454, 983.6], [446, 982.6], [442, 981], [403, 953], [400.2, 950.6], [399.2, 946], [398, 700], [397, 500],
+    ],
     silhouette: [[397, 83], [450, 69], [592, 72], [596, 100], [592, 500], [592, 962], [466, 983], [397, 943]],
     side: [[390, 60], [453, 60], [466, 990], [390, 950]],
     mode: "enclosed", t: 25, box: [400, 150, 600, 800],
   },
   "shin-regular-small": {
+    outline: [
+      [405.4, 103.5], [407, 99], [410.5, 96.6], [449, 76.6], [454, 75.4], [462, 79], [530, 82], [593, 85], [597, 87.2], [598.5, 91],
+      [598.8, 110], [598.4, 500], [598, 933], [598, 949], [596.4, 952.4], [590, 954],
+      [466, 965], [458, 965.2], [451, 963.8], [445.5, 960.6], [411, 938], [407.8, 935.6], [406.4, 931], [405.5, 500],
+    ],
     silhouette: [[407, 100], [453, 77], [588, 84], [598, 90], [598, 950], [505, 968], [407, 940]],
     side: [[400, 70], [459, 70], [460, 965], [400, 945]],
     mode: "dark", t: 30, box: [440, 140, 600, 520],
   },
   "shin-small": {
+    outline: [
+      [368.4, 73], [370.4, 68.8], [376, 66.6], [430, 64.6], [470, 63.2], [522, 61.2], [533, 61.3], [546, 64], [570, 66.6], [589, 68.6], [593.5, 71], [595, 76],
+      [594.4, 150], [592.4, 500], [591, 915], [590.6, 953], [589.4, 956.8], [585, 958.8],
+      [450, 983.2], [444, 984.2], [436, 983.6], [430, 982], [375, 955], [371.8, 952.5], [371.3, 947], [369.8, 500],
+    ],
     silhouette: [[369, 76], [388, 62], [560, 62], [594, 76], [592, 500], [589, 954], [480, 985], [370, 962]],
     side: [[360, 60], [444, 60], [444, 990], [360, 970]],
     mode: "dark", t: 14, close: 3, box: [430, 110, 600, 660],
   },
   "shin-smallest": {
+    outline: [
+      [392, 118], [393.8, 113.4], [397, 110.2], [403, 108], [470, 101], [538, 93.8], [544, 94], [601.5, 110.4], [606.8, 113.8], [609, 118], [609.5, 126],
+      [609.5, 500], [609, 920], [608.6, 927], [607.4, 930.4], [603, 933],
+      [551, 952.8], [545, 954.2], [537, 953.4], [396, 929.4], [392.4, 927], [391.7, 923], [391.8, 500],
+    ],
     silhouette: [[393, 112], [538, 94], [609, 112], [609, 927], [543, 953], [393, 925]],
     side: null,
     mode: "enclosed", t: 25, box: [400, 130, 600, 720],
@@ -271,7 +318,7 @@ async function writeMask(file, mask, { round = 0, edge = 0.8 } = {}) {
     const sil = erode(silRaw, 2); // stay just inside the real edge
     const side = await rasterPolygon(cfg.side);
     const design = findDesign(cfg, g, sil, side);
-    await writeMask(path.join(OUT_DIR, `${id}-body.png`), sil);
+    await writeMask(path.join(OUT_DIR, `${id}-body.png`), await rasterPolygon(cfg.outline));
     await writeMask(path.join(OUT_DIR, `${id}-fill.png`), design, { round: cfgRound(cfg) });
     console.log(id.padEnd(20), "body px", area(sil), " fill px", area(design), `(${((area(design) / area(sil)) * 100).toFixed(1)}%)`);
     if (DEBUG_DIR) {

@@ -33,7 +33,6 @@ function Lightbox({ model, tint, onClose }: { model: Model; tint?: Tint; onClose
         <ModelImage
           model={model}
           tint={tint}
-          fit={false}
           className="h-full w-full !rounded-none"
           sizes="(min-width: 768px) 768px, 94vw"
         />

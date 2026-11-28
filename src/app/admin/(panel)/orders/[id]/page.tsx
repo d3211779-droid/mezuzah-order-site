@@ -6,6 +6,7 @@ import CopyPhoneButton from "@/components/admin/CopyPhoneButton";
 import NoteForm from "@/components/admin/NoteForm";
 import StatusBadge from "@/components/admin/StatusBadge";
 import StatusSelect from "@/components/admin/StatusSelect";
+import ModelPhoto from "@/components/admin/ModelPhoto";
 import Swatch from "@/components/Swatch";
 import {
   UUID_RE,
@@ -18,6 +19,7 @@ import {
   whatsappUrl,
   type OrderItemRow,
 } from "@/lib/admin/orders";
+import { builtInOutline } from "@/lib/catalog/mask";
 import { formatPrice } from "@/lib/money";
 import { createSessionSupabase } from "@/lib/supabase/server";
 
@@ -49,11 +51,11 @@ function ItemCard({ item, index }: { item: OrderItemRow; index: number }) {
     <li data-order-item className="rounded-2xl border border-line bg-paper p-4">
       <div className="flex flex-wrap gap-4 sm:flex-nowrap">
         {item.model_image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <ModelPhoto
             src={item.model_image_url}
             alt={`מזוזה בדגם ${item.model_name}`}
-            className="h-40 w-full shrink-0 rounded-xl border border-line bg-white object-contain sm:h-36 sm:w-36"
+            mask={builtInOutline(item.model_image_url)}
+            className="h-40 w-full shrink-0 rounded-xl sm:h-36 sm:w-36"
           />
         )}
         <div className="min-w-0 flex-1">
