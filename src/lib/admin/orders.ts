@@ -1,3 +1,5 @@
+import { fillDepthLabel } from "@/lib/catalog/fill-depth";
+
 export type OrderStatus = "new" | "printing" | "ready" | "delivered";
 
 /** badge = soft colours of the status chip / select; accent / top = the coloured edge of order cards / KPI cards. */
@@ -23,6 +25,8 @@ export type OrderItemRow = {
   fill_type: "none" | "single";
   fill_color_name: string | null;
   fill_color_hex: string | null;
+  /** raised / flush / recessed. null = no fill, or an order placed before fill depth existed. */
+  fill_depth: string | null;
   personal_text: string | null;
   quantity: number;
   /** Per unit: mezuzah + parchment (when there is one). */
@@ -57,8 +61,11 @@ const PARCHMENT_ITEM_COLUMNS = "has_parchment, parchment_name, parchment_size_cm
 const orderColumns = (itemColumns: string) =>
   `id, order_number, created_at, customer_name, phone, customer_note, internal_note, status, total_amount_agorot, order_items(${itemColumns})`;
 
-/** The columns the admin screens read: the order plus all of its items (with the parchment snapshot). */
-export const ORDER_COLUMNS = orderColumns(`${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}`);
+/** The columns the admin screens read: the order plus all of its items (with the parchment and fill-depth snapshots). */
+export const ORDER_COLUMNS = orderColumns(`${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}, fill_depth`);
+
+/** Used only if supabase/fill-options.sql has not been run yet: items without the fill_depth column. */
+const ORDER_COLUMNS_NO_DEPTH = orderColumns(`${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}`);
 
 /** Used only if supabase/parchments.sql has not been run yet: items without the parchment columns. */
 const ORDER_COLUMNS_NO_PARCHMENT = orderColumns(ITEM_COLUMNS);
@@ -74,6 +81,7 @@ function normalizeOrder(raw: Record<string, unknown>): OrderRow {
     ? base.order_items
         .map((item) => ({
           ...item,
+          fill_depth: item.fill_depth ?? null,
           has_parchment: item.has_parchment === true,
           parchment_name: item.parchment_name ?? null,
           parchment_size_cm: item.parchment_size_cm ?? null,
@@ -90,6 +98,7 @@ function normalizeOrder(raw: Record<string, unknown>): OrderRow {
           fill_type: base.fill_type === "single" ? "single" : "none",
           fill_color_name: base.fill_color_name ?? null,
           fill_color_hex: base.fill_color_hex ?? null,
+          fill_depth: null,
           personal_text: base.personal_text ?? null,
           quantity: 1,
           unit_price_agorot: null,
@@ -129,6 +138,11 @@ export async function fetchOrders(
 ): Promise<{ orders: OrderRow[]; error: QueryResult["error"] }> {
   let result = await run(ORDER_COLUMNS);
   if (result.error && NEW_SCHEMA_MISSING.has(result.error.code ?? "")) {
+    // fill-options.sql not run yet? Try without the fill_depth column first.
+    console.warn(`[admin orders] fill_depth column not available (${result.error.code}) - run supabase/fill-options.sql.`);
+    result = await run(ORDER_COLUMNS_NO_DEPTH);
+  }
+  if (result.error && NEW_SCHEMA_MISSING.has(result.error.code ?? "")) {
     // parchments.sql not run yet? Try the items without the parchment columns first.
     console.warn(`[admin orders] parchment columns not available (${result.error.code}) - run supabase/parchments.sql.`);
     result = await run(ORDER_COLUMNS_NO_PARCHMENT);
@@ -150,7 +164,12 @@ const dateFormat = new Intl.DateTimeFormat("he-IL", {
 
 export const formatOrderDate = (iso: string) => dateFormat.format(new Date(iso));
 
-export const fillLabel = (item: Pick<OrderItemRow, "fill_type">) => (item.fill_type === "single" ? "צבע אחד" : "ללא מילוי");
+/** "ללא מילוי", or "צבע אחד · שווה" (the depth is missing on orders placed before it existed). */
+export function fillLabel(item: Pick<OrderItemRow, "fill_type"> & { fill_depth?: string | null }) {
+  if (item.fill_type !== "single") return "ללא מילוי";
+  const depth = fillDepthLabel(item.fill_depth);
+  return depth ? `צבע אחד · ${depth}` : "צבע אחד";
+}
 
 /** Number of units in an order ("3 פריטים"). */
 export const unitCount = (o: Pick<OrderRow, "items">) => o.items.reduce((sum, i) => sum + i.quantity, 0);

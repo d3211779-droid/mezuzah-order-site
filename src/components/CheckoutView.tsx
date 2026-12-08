@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart/context";
 import { resolveCart, type ResolvedLine } from "@/lib/cart/resolve";
 import { useCatalog } from "@/lib/catalog/context";
+import { fillDepthLabel } from "@/lib/catalog/fill-depth";
 import { formatPrice } from "@/lib/money";
 import { submitCartOrder } from "@/lib/orders/submit";
 import {
@@ -97,6 +98,7 @@ export default function CheckoutView() {
       bodyColorId: i.line.bodyColorId,
       fillType: i.line.fillType,
       fillColorId: i.line.fillColorId,
+      fillDepth: i.fillDepth,
       personalText: i.line.personalText,
       parchmentId: i.line.parchmentId,
       quantity: i.line.quantity,
@@ -239,6 +241,7 @@ export default function CheckoutView() {
                 <p className="text-xs text-[#d9c39a]">
                   {item.bodyColor?.name}
                   {item.line.fillType === "single" && item.fillColor ? ` · מילוי ${item.fillColor.name}` : ""}
+                  {item.fillDepth ? ` (${fillDepthLabel(item.fillDepth)})` : ""}
                   {item.line.personalText ? ` · ${item.line.personalText}` : ""}
                 </p>
                 {item.parchment && (

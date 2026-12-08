@@ -8,6 +8,8 @@
  * database when the order is placed, so nothing in here can change what a customer pays.
  */
 
+import { DEFAULT_FILL_DEPTH, isFillDepth, type FillDepth } from "@/lib/catalog/fill-depth";
+
 export const MAX_QUANTITY = 20;
 export const MAX_LINES = 20;
 const STORAGE_KEY = "mezuzah-cart-v1";
@@ -21,6 +23,8 @@ export type CartLine = {
   bodyColorId: string;
   fillType: "none" | "single";
   fillColorId: string | null;
+  /** How the fill sits. null = no fill (or a line saved before this existed: shown as "flush"). */
+  fillDepth: FillDepth | null;
   personalText: string;
   /** null = no parchment. Only the id is stored; name and price always come from the catalog. */
   parchmentId: string | null;
@@ -30,8 +34,9 @@ export type CartLine = {
 export type NewCartLine = Omit<CartLine, "key" | "quantity">;
 
 export const lineKey = (
-  l: Pick<CartLine, "modelId" | "bodyColorId" | "fillType" | "fillColorId" | "personalText" | "parchmentId">,
-) => [l.modelId, l.bodyColorId, l.fillType, l.fillColorId ?? "", l.personalText.trim(), l.parchmentId ?? ""].join("|");
+  l: Pick<CartLine, "modelId" | "bodyColorId" | "fillType" | "fillColorId" | "fillDepth" | "personalText" | "parchmentId">,
+) =>
+  [l.modelId, l.bodyColorId, l.fillType, l.fillColorId ?? "", l.fillDepth ?? "", l.personalText.trim(), l.parchmentId ?? ""].join("|");
 
 const clampQuantity = (n: number) => Math.min(MAX_QUANTITY, Math.max(1, Math.floor(n)));
 
@@ -64,6 +69,8 @@ export function parseCart(raw: string | null): CartLine[] {
         bodyColorId: l.bodyColorId,
         fillType: l.fillType,
         fillColorId: l.fillType === "single" ? (l.fillColorId as string | null) : null,
+        // a line saved before fill depth existed gets the default; without a fill there is no depth
+        fillDepth: l.fillType === "single" ? (isFillDepth(l.fillDepth) ? l.fillDepth : DEFAULT_FILL_DEPTH) : null,
         personalText: l.personalText.slice(0, 30),
         // carts saved before parchments existed have no such field = no parchment
         parchmentId: typeof l.parchmentId === "string" && l.parchmentId ? l.parchmentId : null,

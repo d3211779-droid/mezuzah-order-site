@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useCatalog } from "@/lib/catalog/context";
+import { fillDepthLabel } from "@/lib/catalog/fill-depth";
 import { formatPrice } from "@/lib/money";
 import type { ItemValues } from "@/lib/validation";
 import Swatch from "./Swatch";
@@ -20,7 +21,7 @@ function ColorValue({ id }: { id: string | null }) {
 
 /** Summary of the mezuzah being configured (the contact details are entered later, at checkout). */
 export default function OrderSummary({ values }: { values: ItemValues }) {
-  const { getModel, getFill, getParchment, settings } = useCatalog();
+  const { getModel, getFill, getParchment, fillOptionsEnabled, settings } = useCatalog();
   const personalText = values.personalText.trim();
 
   const model = getModel(values.modelId);
@@ -35,7 +36,12 @@ export default function OrderSummary({ values }: { values: ItemValues }) {
     ["צבע גוף", <ColorValue key="body" id={values.colorId} />],
     ["סוג מילוי", fill?.name ?? EMPTY],
     ...(fillKind === "single"
-      ? ([["צבע מילוי", <ColorValue key="fill" id={values.fillColorId} />]] as [string, ReactNode][])
+      ? ([
+          ["צבע מילוי", <ColorValue key="fill" id={values.fillColorId} />],
+          ...(fillOptionsEnabled
+            ? [["אופן המילוי", <span key="depth" data-summary-fill-depth>{fillDepthLabel(values.fillDepth) ?? EMPTY}</span>]]
+            : []),
+        ] as [string, ReactNode][])
       : []),
     ...(personalText ? ([["טקסט אישי", personalText]] as [string, ReactNode][]) : []),
     ...(parchment

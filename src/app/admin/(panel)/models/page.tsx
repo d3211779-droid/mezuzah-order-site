@@ -1,12 +1,17 @@
 import { connection } from "next/server";
 import ModelsManager from "@/components/admin/ModelsManager";
-import { MODEL_COLUMNS, type AdminModel } from "@/lib/admin/catalog";
+import { MODEL_COLUMNS, MODEL_COLUMNS_WITH_FILL, type AdminModel } from "@/lib/admin/catalog";
 import { createSessionSupabase } from "@/lib/supabase/server";
 
 export default async function AdminModelsPage() {
   await connection();
   const supabase = await createSessionSupabase();
-  const { data, error } = await supabase.from("models").select(MODEL_COLUMNS).order("sort_order").order("created_at");
+  const read = (columns: string) => supabase.from("models").select(columns).order("sort_order").order("created_at");
+  let { data, error } = await read(MODEL_COLUMNS_WITH_FILL);
+  if (error?.code === "42703") {
+    // supabase/fill-options.sql was not run yet: read without allows_fill (the switch is then disabled).
+    ({ data, error } = await read(MODEL_COLUMNS));
+  }
   if (error) {
     console.error(`[adminModels] could not read models | code=${error.code ?? "-"} | message=${error.message ?? "-"}`);
   }

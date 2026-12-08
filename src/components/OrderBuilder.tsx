@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart/context";
 import { MAX_LINES, MAX_QUANTITY } from "@/lib/cart/store";
 import { useCatalog } from "@/lib/catalog/context";
+import { DEFAULT_FILL_DEPTH } from "@/lib/catalog/fill-depth";
 import {
   ITEM_FIELD_ORDER,
   validateItem,
@@ -26,6 +27,7 @@ const initialValues = (defaultFillId: string): ItemValues => ({
   colorId: null,
   fillId: defaultFillId,
   fillColorId: null,
+  fillDepth: DEFAULT_FILL_DEPTH,
   personalText: "",
   parchmentId: null,
 });
@@ -100,6 +102,11 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A model that does not allow a fill has no fill step at all: it is always ordered without one.
+  const selectedModel = catalog.getModel(values.modelId);
+  const showFill = selectedModel?.allowsFill !== false;
+  const fillStepCount = showFill ? 1 : 0;
+
   const errors = validateItem(values, catalog);
   const shown = (key: ItemFieldKey) =>
     attempted || touched[key] || (key === "personalText" && values.personalText !== "")
@@ -131,6 +138,8 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
       bodyColorId: values.colorId,
       fillType: values.fillId === "single" ? "single" : "none",
       fillColorId: values.fillId === "single" ? values.fillColorId : null,
+      // the depth only exists together with a fill (and once the database can store it)
+      fillDepth: values.fillId === "single" && catalog.fillOptionsEnabled ? values.fillDepth : null,
       personalText: values.personalText,
       parchmentId: values.parchmentId,
     });
@@ -168,7 +177,13 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
             <ModelPicker
               value={values.modelId}
               onChange={(id) => {
-                update("modelId", id);
+                // switching to a model without a fill drops any fill chosen so far
+                const allows = catalog.getModel(id)?.allowsFill !== false;
+                setValues((v) => ({
+                  ...v,
+                  modelId: id,
+                  ...(allows ? {} : { fillId: defaultFillId, fillColorId: null, fillDepth: DEFAULT_FILL_DEPTH }),
+                }));
                 blur("model");
               }}
             />
@@ -187,15 +202,17 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
             />
           </SectionCard>
 
-          <SectionCard id="section-fill" step={3} title="בחרו מילוי" error={shown("fill")}>
-            <FillPicker
-              values={values}
-              onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
-            />
-          </SectionCard>
+          {showFill && (
+            <SectionCard id="section-fill" step={3} title="בחרו מילוי" error={shown("fill")}>
+              <FillPicker
+                values={values}
+                onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
+              />
+            </SectionCard>
+          )}
 
           <SectionCard
-            step={4}
+            step={3 + fillStepCount}
             title="טקסט אישי"
             hint="אפשר להוסיף שם או מילה קצרה, באותיות עבריות בלבד. לא חובה."
           >
@@ -230,7 +247,7 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
           {catalog.parchments.length > 0 && (
             <SectionCard
               id="section-parchment"
-              step={5}
+              step={4 + fillStepCount}
               title="האם תרצו להוסיף קלף למזוזה?"
               hint="הקלף הוא תוספת בתשלום, והמחיר שלו מתווסף למחיר המזוזה."
               error={shown("parchment")}

@@ -1,3 +1,4 @@
+import type { FillDepth } from "@/lib/catalog/fill-depth";
 import type { Catalog } from "@/lib/catalog/types";
 
 // The personal-text limit and its helper text come from the admin settings (catalog.settings).
@@ -9,6 +10,8 @@ export type ItemValues = {
   colorId: string | null;
   fillId: string;
   fillColorId: string | null;
+  /** How the fill sits (raised / flush / recessed). Only used when a fill is chosen. */
+  fillDepth: FillDepth;
   personalText: string;
   /** null = no parchment. */
   parchmentId: string | null;
@@ -54,6 +57,8 @@ export function validateItem(values: ItemValues, catalog: Catalog): ItemErrors {
 
   if (!catalog.fills.some((f) => f.id === values.fillId)) {
     errors.fill = "יש לבחור סוג מילוי";
+  } else if (values.fillId === "single" && model && !model.allowsFill) {
+    errors.fill = "הדגם הזה אינו מאפשר מילוי";
   } else if (values.fillId === "single" && !hasColor(values.fillColorId)) {
     errors.fill = "יש לבחור צבע למילוי";
   }

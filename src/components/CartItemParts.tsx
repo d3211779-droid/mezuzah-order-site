@@ -1,4 +1,5 @@
 import type { ResolvedLine } from "@/lib/cart/resolve";
+import { fillDepthLabel } from "@/lib/catalog/fill-depth";
 import { formatPrice } from "@/lib/money";
 import ModelImage from "./ModelImage";
 import Swatch from "./Swatch";
@@ -96,6 +97,12 @@ export function ItemDetails({ item }: { item: ResolvedLine }) {
             )}
           </dd>
         </div>
+        {item.fillDepth && (
+          <div data-item-fill-depth className="flex flex-wrap items-center gap-x-1.5">
+            <dt>אופן המילוי:</dt>
+            <dd className="text-brown">{fillDepthLabel(item.fillDepth)}</dd>
+          </div>
+        )}
         {line.personalText && (
           <div className="flex flex-wrap items-center gap-x-1.5">
             <dt>כיתוב אישי:</dt>

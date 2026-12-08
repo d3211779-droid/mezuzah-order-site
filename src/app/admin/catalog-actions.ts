@@ -32,7 +32,7 @@ async function nextSortOrder(supabase: NonNullable<Awaited<ReturnType<typeof adm
 export async function createModel(
   name: string,
   imageUrl: string,
-  options: { active?: boolean; sortOrder?: number | null; priceAgorot?: number | null } = {},
+  options: { active?: boolean; sortOrder?: number | null; priceAgorot?: number | null; allowsFill?: boolean } = {},
 ): Promise<ActionResult> {
   const clean = cleanName(name);
   if (!clean) return { ok: false, error: "יש להזין שם לדגם." };
@@ -47,13 +47,15 @@ export async function createModel(
     sort_order,
     active: options.active !== false,
     price_agorot: asPriceAgorot(options.priceAgorot),
+    // only sent when switched off, so adding a model keeps working before fill-options.sql was run
+    ...(options.allowsFill === false ? { allows_fill: false } : {}),
   });
   return error ? FAIL : done();
 }
 
 export async function updateModel(
   id: string,
-  patch: { name?: string; active?: boolean; imageUrl?: string; priceAgorot?: number | null },
+  patch: { name?: string; active?: boolean; imageUrl?: string; priceAgorot?: number | null; allowsFill?: boolean },
 ): Promise<ActionResult> {
   if (!UUID_RE.test(id)) return FAIL;
   const update: Record<string, unknown> = {};
@@ -64,6 +66,7 @@ export async function updateModel(
     update.name = clean;
   }
   if (patch.active !== undefined) update.active = patch.active === true;
+  if (patch.allowsFill !== undefined) update.allows_fill = patch.allowsFill === true;
   if (patch.priceAgorot !== undefined) {
     // null clears the price (the model can no longer be ordered); anything else must be a valid price.
     const price = patch.priceAgorot === null ? null : asPriceAgorot(patch.priceAgorot);

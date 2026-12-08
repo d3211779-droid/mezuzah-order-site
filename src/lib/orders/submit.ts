@@ -1,5 +1,6 @@
 "use client";
 
+import type { FillDepth } from "@/lib/catalog/fill-depth";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { normalizePhone, type CustomerValues } from "@/lib/validation";
 
@@ -9,6 +10,8 @@ export type SubmitItem = {
   bodyColorId: string;
   fillType: "none" | "single";
   fillColorId: string | null;
+  /** How the fill sits. null = no fill (nothing is sent). */
+  fillDepth: FillDepth | null;
   personalText: string;
   /** null = no parchment. Only the id: the database reads the parchment price itself. */
   parchmentId: string | null;
@@ -31,6 +34,8 @@ const UNAVAILABLE_CODES = [
   "invalid_color",
   "invalid_fill",
   "invalid_fill_color",
+  "invalid_fill_depth",
+  "fill_not_allowed",
   "invalid_parchment",
   "price_not_set",
   "invalid_items",
@@ -56,6 +61,7 @@ export async function submitCartOrder(
         body_color_id: i.bodyColorId,
         fill_type: i.fillType,
         fill_color_id: i.fillType === "single" ? i.fillColorId : null,
+        fill_depth: i.fillType === "single" ? i.fillDepth : null,
         personal_text: i.personalText.trim() || null,
         parchment_id: i.parchmentId,
         quantity: i.quantity,

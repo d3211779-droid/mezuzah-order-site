@@ -8,6 +8,11 @@ export type AdminModel = {
   mask_body_url: string | null;
   /** Whole agorot, or null = no price yet (the model cannot be ordered). */
   price_agorot: number | null;
+  /**
+   * Whether customers may choose a fill for this model. undefined = the column does not exist yet
+   * (supabase/fill-options.sql not run): the switch is shown but disabled.
+   */
+  allows_fill?: boolean;
 };
 
 export type AdminColor = {
@@ -42,6 +47,8 @@ export type AdminParchment = {
 export const PARCHMENT_COLUMNS = "id, name, description, note, size_cm, price_agorot, available, sort_order";
 
 export const MODEL_COLUMNS = "id, name, image_url, active, sort_order, mask_body_url, price_agorot";
+/** Used first; if `allows_fill` does not exist yet the page repeats the query with MODEL_COLUMNS. */
+export const MODEL_COLUMNS_WITH_FILL = `${MODEL_COLUMNS}, allows_fill`;
 export const COLOR_COLUMNS = "id, name, hex, available, sort_order";
 export const FILL_COLUMNS = "id, name, description, available, sort_order";
 

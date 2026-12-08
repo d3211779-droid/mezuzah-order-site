@@ -1,7 +1,8 @@
+import { DEFAULT_FILL_DEPTH, type FillDepth } from "@/lib/catalog/fill-depth";
 import type { Catalog, Color, Fill, Model, Parchment } from "@/lib/catalog/types";
 import type { CartLine } from "./store";
 
-export type LineProblem = "model" | "price" | "color" | "fill" | "fill-color" | "parchment";
+export type LineProblem = "model" | "price" | "color" | "fill" | "fill-color" | "fill-not-allowed" | "parchment";
 
 export type ResolvedLine = {
   line: CartLine;
@@ -9,6 +10,11 @@ export type ResolvedLine = {
   bodyColor: Color | null;
   fill: Fill | null;
   fillColor: Color | null;
+  /**
+   * How the fill sits - what is shown and what is sent with the order. null = no fill, or the
+   * database does not know fill depth yet (supabase/fill-options.sql not run).
+   */
+  fillDepth: FillDepth | null;
   parchment: Parchment | null;
   /** Current catalog prices in agorot - for DISPLAY only. The database prices the real order. */
   modelPriceAgorot: number | null;
@@ -27,6 +33,7 @@ export const PROBLEM_TEXT: Record<LineProblem, string> = {
   color: "צבע הגוף שנבחר כבר לא זמין.",
   fill: "סוג המילוי שנבחר כבר לא זמין.",
   "fill-color": "צבע המילוי שנבחר כבר לא זמין.",
+  "fill-not-allowed": "הדגם הזה כבר לא מאפשר מילוי.",
   parchment: "הקלף שנבחר כבר לא זמין.",
 };
 
@@ -45,6 +52,7 @@ export function resolveCart(lines: CartLine[], catalog: Catalog): { items: Resol
     else if (model.priceAgorot === null) problem = "price";
     else if (!bodyColor) problem = "color";
     else if (!fill) problem = "fill";
+    else if (line.fillType === "single" && !model.allowsFill) problem = "fill-not-allowed";
     else if (line.fillType === "single" && !fillColor) problem = "fill-color";
     else if (line.parchmentId && !parchment) problem = "parchment";
 
@@ -57,6 +65,7 @@ export function resolveCart(lines: CartLine[], catalog: Catalog): { items: Resol
       bodyColor,
       fill,
       fillColor,
+      fillDepth: line.fillType === "single" && catalog.fillOptionsEnabled ? (line.fillDepth ?? DEFAULT_FILL_DEPTH) : null,
       parchment,
       modelPriceAgorot,
       parchmentPriceAgorot,

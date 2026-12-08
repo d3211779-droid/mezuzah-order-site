@@ -155,6 +155,24 @@ function ModelCard({ model, position, isFirst, isLast }: { model: AdminModel; po
           onMove={(direction) => run(() => moveRow("models", model.id, direction))}
         />
       </div>
+      <div data-fill-switch className="mt-3">
+        <p className="mb-1 text-sm font-medium text-brown-soft">בחירת מילוי</p>
+        <Toggle
+          checked={model.allows_fill !== false}
+          disabled={busy || model.allows_fill === undefined}
+          onLabel="מאפשר מילוי"
+          offLabel="ללא מילוי"
+          onChange={(allowsFill) => run(() => updateModel(model.id, { allowsFill }))}
+        />
+        {model.allows_fill === undefined ? (
+          <p className="mt-1 text-xs text-brown-soft">
+            כדי לשלוט במילוי יש להריץ פעם אחת את <code dir="ltr">supabase/fill-options.sql</code> ב-Supabase.
+          </p>
+        ) : model.allows_fill === false ? (
+          <p className="mt-1 text-xs text-brown-soft">הלקוחות לא יראו בחירת מילוי בדגם זה, והוא יוזמן תמיד בלי מילוי.</p>
+        ) : null}
+      </div>
+
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <input
           ref={fileRef}
@@ -182,7 +200,8 @@ function ModelCard({ model, position, isFirst, isLast }: { model: AdminModel; po
   );
 }
 
-function AddModelForm() {
+function AddModelForm({ fillSupported }: { fillSupported: boolean }) {
+  const [allowsFill, setAllowsFill] = useState(true);
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -213,9 +232,10 @@ function AddModelForm() {
     setUploading(false);
     if (!uploaded.ok) return setError(uploaded.error);
     run(
-      () => createModel(name, uploaded.url, { active, sortOrder, priceAgorot: parsedPrice.agorot }),
+      () => createModel(name, uploaded.url, { active, sortOrder, priceAgorot: parsedPrice.agorot, allowsFill }),
       () => {
         setName("");
+        setAllowsFill(true);
         pick(null);
         setActive(true);
         setPosition("");
@@ -272,6 +292,9 @@ function AddModelForm() {
             <PositionField value={position} onChange={setPosition} />
             <Toggle checked={active} onChange={setActive} onLabel="פעיל מיד" offLabel="יתווסף מוסתר" />
           </div>
+          {fillSupported && (
+            <Toggle checked={allowsFill} onChange={setAllowsFill} onLabel="מאפשר מילוי" offLabel="ללא מילוי (תמיד)" />
+          )}
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -289,7 +312,7 @@ export default function ModelsManager({ models }: { models: AdminModel[] }) {
   const unpricedCount = models.filter((m) => m.price_agorot === null).length;
   return (
     <div className="space-y-5">
-      <AddModelForm />
+      <AddModelForm fillSupported={models.every((m) => m.allows_fill !== undefined)} />
       <p className="text-sm text-brown-soft">
         {models.length} דגמים, {activeCount} פעילים{unpricedCount > 0 ? `, ${unpricedCount} ללא מחיר` : ""}. דגם מוסתר לא מוצג ללקוחות, ודגם
         בלי מחיר מוצג אבל אי אפשר להזמין אותו. שינוי מחיר משפיע על הזמנות חדשות בלבד. הסדר כאן הוא הסדר באתר (הראשון מימין).

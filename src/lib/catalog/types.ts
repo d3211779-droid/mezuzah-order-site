@@ -27,6 +27,8 @@ export type Model = {
   maskFillUrl: string | null;
   /** Base price in whole agorot (4990 = 49.90 ILS, VAT included). null = not set: the model cannot be ordered. */
   priceAgorot: number | null;
+  /** false = the model is always ordered without a fill (no fill choice is shown for it). */
+  allowsFill: boolean;
 };
 
 export type Color = {
@@ -64,6 +66,11 @@ export type Catalog = {
   fills: Fill[];
   /** Empty = the parchment option is not offered at all. */
   parchments: Parchment[];
+  /**
+   * true once supabase/fill-options.sql was run: the database then stores the fill depth and knows
+   * which models allow a fill. Until then the depth choice is not offered (it could not be saved).
+   */
+  fillOptionsEnabled: boolean;
   /** Texts and limits from the admin panel (never missing: falls back to the defaults). */
   settings: SiteSettings;
 };

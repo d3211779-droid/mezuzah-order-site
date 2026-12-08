@@ -13,6 +13,8 @@ type ModelRow = {
   mask_fill_url: string | null;
   /** Whole agorot, or null/absent = price not set yet. */
   price_agorot?: number | null;
+  /** Absent = supabase/fill-options.sql was not run yet: every model allows a fill. */
+  allows_fill?: boolean;
 };
 type ColorRow = { id: string; name: string; hex: string };
 type FillRow = { id: string; name: string; description: string | null };
@@ -42,25 +44,31 @@ export function mapModel(row: ModelRow): Model {
     maskBodyUrl: row.mask_body_url,
     maskFillUrl: row.mask_fill_url,
     priceAgorot: asPriceAgorot(row.price_agorot),
+    allowsFill: row.allows_fill !== false,
   };
 }
 
 const MODEL_COLUMNS_BASE = "id, name, image_url, fit, mask_body_url, mask_fill_url";
 
 /**
- * Reads the active models with their price. If the price column does not exist yet (the SQL of
- * supabase/prices.sql was not run), the models are read without it and simply have no price, so
- * the catalog itself never fails because of it.
+ * Reads the active models with their price and whether they allow a fill. If a column does not
+ * exist yet (supabase/prices.sql or supabase/fill-options.sql was not run), the models are read
+ * without it, so the catalog itself never fails because of it: no price = cannot be ordered, and
+ * without `allows_fill` every model allows a fill and the fill-depth choice is not offered.
  */
 async function loadModels(supabase: ReturnType<typeof createPublicSupabase>) {
   const read = (columns: string) =>
     supabase.from("models").select(columns).eq("active", true).order("sort_order").order("created_at");
+  const full = await read(`${MODEL_COLUMNS_BASE}, price_agorot, allows_fill`);
+  if (full.error?.code !== "42703") return { ...full, fillOptionsEnabled: true };
+
   const withPrice = await read(`${MODEL_COLUMNS_BASE}, price_agorot`);
-  if (withPrice.error?.code === "42703") {
-    console.warn("[loadCatalog] models.price_agorot does not exist yet - run supabase/prices.sql. All models are treated as having no price.");
-    return read(MODEL_COLUMNS_BASE);
+  if (withPrice.error?.code !== "42703") {
+    console.warn("[loadCatalog] models.allows_fill does not exist yet - run supabase/fill-options.sql. The fill-depth choice is hidden.");
+    return { ...withPrice, fillOptionsEnabled: false };
   }
-  return withPrice;
+  console.warn("[loadCatalog] models.price_agorot does not exist yet - run supabase/prices.sql. All models are treated as having no price.");
+  return { ...(await read(MODEL_COLUMNS_BASE)), fillOptionsEnabled: false };
 }
 
 /**
@@ -158,6 +166,7 @@ export async function loadCatalog(): Promise<CatalogResult> {
         .filter((f): f is FillRow & { id: Fill["id"] } => f.id === "none" || f.id === "single")
         .map((f): Fill => ({ id: f.id, name: f.name, description: f.description })),
       parchments,
+      fillOptionsEnabled: models.fillOptionsEnabled,
       settings,
     };
     // Without at least one model, colour and fill nobody can order: treat as unavailable.
