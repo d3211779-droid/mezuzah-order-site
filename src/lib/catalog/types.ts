@@ -1,3 +1,4 @@
+import type { Promo } from "@/lib/pricing";
 import type { SiteSettings } from "@/lib/settings";
 
 /**
@@ -71,6 +72,11 @@ export type Catalog = {
    * which models allow a fill. Until then the depth choice is not offered (it could not be saved).
    */
   fillOptionsEnabled: boolean;
+  /**
+   * The quantity promotion (src/lib/pricing.ts). null = no promotion data (supabase/opening-promo.sql
+   * not run yet) - the database then applies none either.
+   */
+  promo: Promo | null;
   /** Texts and limits from the admin panel (never missing: falls back to the defaults). */
   settings: SiteSettings;
 };

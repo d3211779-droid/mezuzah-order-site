@@ -1,6 +1,7 @@
 import type { ResolvedLine } from "@/lib/cart/resolve";
 import { fillDepthLabel } from "@/lib/catalog/fill-depth";
 import { formatPrice } from "@/lib/money";
+import { promoCartNote, type Promo } from "@/lib/pricing";
 import ModelImage from "./ModelImage";
 import Swatch from "./Swatch";
 
@@ -27,16 +28,38 @@ export function ItemThumb({ item, className = "h-24 w-24" }: { item: ResolvedLin
   );
 }
 
+/** The mezuzah price; when the quantity promotion lowers it, the regular price is shown struck through. */
+function MezuzahPrice({ item, strong = false }: { item: ResolvedLine; strong?: boolean }) {
+  const price = item.mezuzahPriceAgorot ?? item.modelPriceAgorot;
+  if (price === null) return null;
+  const regular = item.modelPriceAgorot;
+  return (
+    <>
+      {regular !== null && regular !== price && (
+        <>
+          <s data-regular-price className="text-brown-soft">
+            {formatPrice(regular)}
+          </s>{" "}
+        </>
+      )}
+      {strong ? <strong className="text-brown">{formatPrice(price)}</strong> : formatPrice(price)}
+    </>
+  );
+}
+
 /**
  * Price of ONE unit. Without a parchment: just "מחיר ליחידה". With one, the three numbers are spelled
- * out: the mezuzah, the parchment surcharge and the total per unit.
+ * out: the mezuzah (after the quantity promotion), the parchment at its full price and the total per unit.
  */
 export function UnitPrice({ item }: { item: ResolvedLine }) {
   if (item.unitPriceAgorot === null) return null;
   if (item.parchmentPriceAgorot === null || item.modelPriceAgorot === null) {
     return (
       <p className="text-sm text-brown-soft">
-        מחיר ליחידה: <strong data-unit-price className="text-brown">{formatPrice(item.unitPriceAgorot)}</strong>
+        מחיר ליחידה:{" "}
+        <span data-unit-price>
+          <MezuzahPrice item={item} strong />
+        </span>
       </p>
     );
   }
@@ -44,7 +67,9 @@ export function UnitPrice({ item }: { item: ResolvedLine }) {
     <dl data-unit-breakdown className="space-y-0.5 text-sm text-brown-soft">
       <div className="flex justify-between gap-3">
         <dt>מחיר המזוזה</dt>
-        <dd data-model-price className="text-brown">{formatPrice(item.modelPriceAgorot)}</dd>
+        <dd data-model-price className="text-brown">
+          <MezuzahPrice item={item} />
+        </dd>
       </div>
       <div className="flex justify-between gap-3">
         <dt>תוספת קלף</dt>
@@ -55,6 +80,23 @@ export function UnitPrice({ item }: { item: ResolvedLine }) {
         <dd data-unit-price className="font-bold text-brown">{formatPrice(item.unitPriceAgorot)}</dd>
       </div>
     </dl>
+  );
+}
+
+/** The quantity-promotion note (one mezuzah before the promotion, or the promotion is on). */
+export function PromoNote({ promo, units }: { promo: Promo | null; units: number }) {
+  const note = promoCartNote(promo, units);
+  if (!note) return null;
+  return (
+    <p
+      role="status"
+      data-promo-note={note.kind}
+      className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
+        note.kind === "active" ? "border-[#aed3a4] bg-[#e0f0dc] text-[#2f5f27]" : "border-gold-soft bg-[#fbf6ed] text-brown"
+      }`}
+    >
+      {note.text}
+    </p>
   );
 }
 

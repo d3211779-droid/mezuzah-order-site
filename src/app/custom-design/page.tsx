@@ -14,7 +14,7 @@ export default function CustomDesignPage() {
     <main className="min-h-screen bg-cream text-brown">
       <SiteBar />
       <div className="mx-auto max-w-xl px-4 pb-16 pt-4">
-        <Link href="/design" className="inline-flex min-h-11 items-center font-medium text-gold-deep">
+        <Link href="/" className="inline-flex min-h-11 items-center font-medium text-gold-deep">
           ← חזרה לבחירת הדגמים
         </Link>
         <header className="pb-6 pt-2 text-center">

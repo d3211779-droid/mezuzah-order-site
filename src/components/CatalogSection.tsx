@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { CatalogProvider } from "@/lib/catalog/context";
 import { loadCatalog } from "@/lib/catalog/load";
+import DesignInfo from "./DesignInfo";
 import OrderBuilder from "./OrderBuilder";
+import PromoBanner from "./PromoBanner";
 import RetryButton from "./RetryButton";
 
 /**
@@ -19,11 +21,16 @@ export async function CatalogGate({ children }: { children: ReactNode }) {
   return <CatalogProvider catalog={result.catalog}>{children}</CatalogProvider>;
 }
 
-/** The order screen with the live catalog. `initialModelId` comes from the home page's model buttons. */
+/**
+ * The order screen with the live catalog: the promotion strip, the order itself, and the product
+ * information under it. `initialModelId` comes from `/?model=<id>` (old `/design?model=` links too).
+ */
 export default function CatalogSection({ initialModelId = null }: { initialModelId?: string | null }) {
   return (
     <CatalogGate>
+      <PromoBanner />
       <OrderBuilder initialModelId={initialModelId} />
+      <DesignInfo />
     </CatalogGate>
   );
 }

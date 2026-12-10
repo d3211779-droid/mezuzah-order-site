@@ -6,7 +6,7 @@ import { PROBLEM_TEXT, resolveCart, type ResolvedLine } from "@/lib/cart/resolve
 import { MAX_LINES, MAX_QUANTITY } from "@/lib/cart/store";
 import { useCatalog } from "@/lib/catalog/context";
 import { formatPrice } from "@/lib/money";
-import { ItemDetails, ItemThumb, UnitPrice } from "./CartItemParts";
+import { ItemDetails, ItemThumb, PromoNote, UnitPrice } from "./CartItemParts";
 
 const stepButton =
   "flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-xl font-bold transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40";
@@ -100,7 +100,7 @@ export default function CartView() {
         <h2 className="text-xl font-bold">הסל שלכם ריק</h2>
         <p className="mt-2 text-brown-soft">בחרו דגם, צבע ומילוי והוסיפו את המזוזה לסל.</p>
         <Link
-          href="/design"
+          href="/"
           className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-8 font-bold text-white transition hover:bg-[#9c7a3e]"
         >
           לבחירת מזוזה
@@ -109,18 +109,21 @@ export default function CartView() {
     );
   }
 
-  const { items, totalAgorot, hasProblems } = resolveCart(cart.lines, catalog);
+  const { items, totalAgorot, hasProblems, units: promoUnits } = resolveCart(cart.lines, catalog);
   const units = cart.lines.reduce((sum, l) => sum + l.quantity, 0);
 
   return (
     <div className="grid gap-6 pb-28 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:pb-0">
       <div>
+        <div className="mb-4 empty:hidden">
+          <PromoNote promo={catalog.promo} units={promoUnits} />
+        </div>
         <ul className="space-y-4">
           {items.map((item) => (
             <CartItemCard key={item.line.key} item={item} />
           ))}
         </ul>
-        <Link href="/design" className="mt-4 inline-flex min-h-11 items-center font-semibold text-gold-deep">
+        <Link href="/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-gold-deep">
           + הוספת מזוזה נוספת
         </Link>
         <p className="text-xs text-brown-soft">

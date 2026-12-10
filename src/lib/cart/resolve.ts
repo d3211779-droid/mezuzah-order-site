@@ -1,5 +1,6 @@
 import { DEFAULT_FILL_DEPTH, type FillDepth } from "@/lib/catalog/fill-depth";
 import type { Catalog, Color, Fill, Model, Parchment } from "@/lib/catalog/types";
+import { priceCart } from "@/lib/pricing";
 import type { CartLine } from "./store";
 
 export type LineProblem = "model" | "price" | "color" | "fill" | "fill-color" | "fill-not-allowed" | "parchment";
@@ -17,10 +18,13 @@ export type ResolvedLine = {
   fillDepth: FillDepth | null;
   parchment: Parchment | null;
   /** Current catalog prices in agorot - for DISPLAY only. The database prices the real order. */
+  /** Regular price of one mezuzah (before the quantity promotion). */
   modelPriceAgorot: number | null;
+  /** Price of one mezuzah after the quantity promotion (= modelPriceAgorot when it does not apply). */
+  mezuzahPriceAgorot: number | null;
   /** Surcharge of the chosen parchment (null = no parchment). Already included in unitPriceAgorot. */
   parchmentPriceAgorot: number | null;
-  /** Mezuzah + parchment, per unit. */
+  /** Mezuzah (after the promotion) + parchment, per unit. */
   unitPriceAgorot: number | null;
   lineTotalAgorot: number | null;
   /** Set when the line cannot be ordered any more (it must be removed first). */
@@ -37,9 +41,24 @@ export const PROBLEM_TEXT: Record<LineProblem, string> = {
   parchment: "הקלף שנבחר כבר לא זמין.",
 };
 
-/** Matches the saved cart against the live catalog (what is still orderable, at what price). */
-export function resolveCart(lines: CartLine[], catalog: Catalog): { items: ResolvedLine[]; totalAgorot: number; hasProblems: boolean } {
-  const items = lines.map((line): ResolvedLine => {
+export type ResolvedCart = {
+  items: ResolvedLine[];
+  totalAgorot: number;
+  hasProblems: boolean;
+  /** Orderable mezuzahs in the cart (parchments are not counted). */
+  units: number;
+  /** The quantity promotion applies to this cart. */
+  promoActive: boolean;
+};
+
+/**
+ * Matches the saved cart against the live catalog (what is still orderable, at what price).
+ * Prices follow src/lib/pricing.ts - the same rule the database applies to the real order: the
+ * quantity promotion counts every orderable mezuzah in the cart, and parchments are added at
+ * their full price.
+ */
+export function resolveCart(lines: CartLine[], catalog: Catalog): ResolvedCart {
+  const checked = lines.map((line) => {
     const model = catalog.models.find((m) => m.id === line.modelId) ?? null;
     const bodyColor = catalog.colors.find((c) => c.id === line.bodyColorId) ?? null;
     const fill = catalog.fills.find((f) => f.id === line.fillType) ?? null;
@@ -58,22 +77,43 @@ export function resolveCart(lines: CartLine[], catalog: Catalog): { items: Resol
 
     const modelPriceAgorot = problem === null && model ? model.priceAgorot : null;
     const parchmentPriceAgorot = modelPriceAgorot !== null && parchment ? parchment.priceAgorot : null;
-    const unitPriceAgorot = modelPriceAgorot === null ? null : modelPriceAgorot + (parchmentPriceAgorot ?? 0);
+    return { line, model, bodyColor, fill, fillColor, parchment, problem, modelPriceAgorot, parchmentPriceAgorot };
+  });
+
+  // Only orderable lines are priced and counted (a cart with a problem cannot be sent anyway).
+  const orderable = checked.flatMap((c) =>
+    c.modelPriceAgorot === null ? [] : [{ c, priced: { modelPriceAgorot: c.modelPriceAgorot, parchmentPriceAgorot: c.parchmentPriceAgorot, quantity: c.line.quantity } }],
+  );
+  const price = priceCart(
+    orderable.map((o) => o.priced),
+    catalog.promo,
+  );
+  const byLine = new Map(orderable.map((o, i) => [o.c, price.lines[i]]));
+
+  const items = checked.map((c): ResolvedLine => {
+    const p = byLine.get(c) ?? null;
     return {
-      line,
-      model,
-      bodyColor,
-      fill,
-      fillColor,
-      fillDepth: line.fillType === "single" && catalog.fillOptionsEnabled ? (line.fillDepth ?? DEFAULT_FILL_DEPTH) : null,
-      parchment,
-      modelPriceAgorot,
-      parchmentPriceAgorot,
-      unitPriceAgorot,
-      lineTotalAgorot: unitPriceAgorot === null ? null : unitPriceAgorot * line.quantity,
-      problem,
+      line: c.line,
+      model: c.model,
+      bodyColor: c.bodyColor,
+      fill: c.fill,
+      fillColor: c.fillColor,
+      fillDepth: c.line.fillType === "single" && catalog.fillOptionsEnabled ? (c.line.fillDepth ?? DEFAULT_FILL_DEPTH) : null,
+      parchment: c.parchment,
+      modelPriceAgorot: c.modelPriceAgorot,
+      mezuzahPriceAgorot: p ? p.mezuzahAgorot : null,
+      parchmentPriceAgorot: c.parchmentPriceAgorot,
+      unitPriceAgorot: p ? p.unitAgorot : null,
+      lineTotalAgorot: p ? p.totalAgorot : null,
+      problem: c.problem,
     };
   });
-  const totalAgorot = items.reduce((sum, i) => sum + (i.lineTotalAgorot ?? 0), 0);
-  return { items, totalAgorot, hasProblems: items.some((i) => i.problem !== null) };
+
+  return {
+    items,
+    totalAgorot: price.totalAgorot,
+    hasProblems: items.some((i) => i.problem !== null),
+    units: price.units,
+    promoActive: price.promoActive,
+  };
 }

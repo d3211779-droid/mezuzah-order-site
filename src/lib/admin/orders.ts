@@ -38,6 +38,8 @@ export type OrderItemRow = {
   parchment_size_cm: number | null;
   /** Parchment surcharge per unit, already included in unit_price_agorot. */
   parchment_price_agorot: number | null;
+  /** Regular price of one mezuzah before the quantity promotion. null on orders placed before it existed. */
+  model_price_agorot: number | null;
 };
 
 export type OrderRow = {
@@ -51,6 +53,10 @@ export type OrderRow = {
   status: OrderStatus;
   /** null on orders placed before prices existed. */
   total_amount_agorot: number | null;
+  /** The quantity promotion applied to this order (false on every order placed before it existed). */
+  promo_applied: boolean;
+  /** Promotion price of one mezuzah at the time of the order (null = no promotion). */
+  promo_unit_price_agorot: number | null;
   items: OrderItemRow[];
 };
 
@@ -58,11 +64,17 @@ const ITEM_COLUMNS =
   "line_number, model_name, model_image_url, body_color_name, body_color_hex, fill_type, fill_color_name, fill_color_hex, personal_text, quantity, unit_price_agorot, line_total_agorot";
 const PARCHMENT_ITEM_COLUMNS = "has_parchment, parchment_name, parchment_size_cm, parchment_price_agorot";
 
-const orderColumns = (itemColumns: string) =>
-  `id, order_number, created_at, customer_name, phone, customer_note, internal_note, status, total_amount_agorot, order_items(${itemColumns})`;
+const orderColumns = (itemColumns: string, orderExtra = "") =>
+  `id, order_number, created_at, customer_name, phone, customer_note, internal_note, status, total_amount_agorot${orderExtra}, order_items(${itemColumns})`;
 
-/** The columns the admin screens read: the order plus all of its items (with the parchment and fill-depth snapshots). */
-export const ORDER_COLUMNS = orderColumns(`${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}, fill_depth`);
+/** The columns the admin screens read: the order plus all of its items (parchment, fill-depth and promotion snapshots). */
+export const ORDER_COLUMNS = orderColumns(
+  `${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}, fill_depth, model_price_agorot`,
+  ", promo_applied, promo_unit_price_agorot",
+);
+
+/** Used only if supabase/opening-promo.sql has not been run yet: without the promotion snapshot. */
+const ORDER_COLUMNS_NO_PROMO = orderColumns(`${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}, fill_depth`);
 
 /** Used only if supabase/fill-options.sql has not been run yet: items without the fill_depth column. */
 const ORDER_COLUMNS_NO_DEPTH = orderColumns(`${ITEM_COLUMNS}, ${PARCHMENT_ITEM_COLUMNS}`);
@@ -86,6 +98,7 @@ function normalizeOrder(raw: Record<string, unknown>): OrderRow {
           parchment_name: item.parchment_name ?? null,
           parchment_size_cm: item.parchment_size_cm ?? null,
           parchment_price_agorot: item.parchment_price_agorot ?? null,
+          model_price_agorot: item.model_price_agorot ?? null,
         }))
         .sort((a, b) => a.line_number - b.line_number)
     : [
@@ -107,6 +120,7 @@ function normalizeOrder(raw: Record<string, unknown>): OrderRow {
           parchment_name: null,
           parchment_size_cm: null,
           parchment_price_agorot: null,
+          model_price_agorot: null,
         },
       ];
   return {
@@ -119,6 +133,8 @@ function normalizeOrder(raw: Record<string, unknown>): OrderRow {
     internal_note: base.internal_note,
     status: base.status,
     total_amount_agorot: base.total_amount_agorot ?? null,
+    promo_applied: base.promo_applied === true,
+    promo_unit_price_agorot: base.promo_unit_price_agorot ?? null,
     items,
   };
 }
@@ -137,6 +153,11 @@ export async function fetchOrders(
   run: (columns: string) => PromiseLike<QueryResult>,
 ): Promise<{ orders: OrderRow[]; error: QueryResult["error"] }> {
   let result = await run(ORDER_COLUMNS);
+  if (result.error && NEW_SCHEMA_MISSING.has(result.error.code ?? "")) {
+    // opening-promo.sql not run yet? Try without the promotion snapshot first.
+    console.warn(`[admin orders] promotion columns not available (${result.error.code}) - run supabase/opening-promo.sql.`);
+    result = await run(ORDER_COLUMNS_NO_PROMO);
+  }
   if (result.error && NEW_SCHEMA_MISSING.has(result.error.code ?? "")) {
     // fill-options.sql not run yet? Try without the fill_depth column first.
     console.warn(`[admin orders] fill_depth column not available (${result.error.code}) - run supabase/fill-options.sql.`);

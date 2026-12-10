@@ -7,6 +7,7 @@ import { useCart } from "@/lib/cart/context";
 import { resolveCart, type ResolvedLine } from "@/lib/cart/resolve";
 import { useCatalog } from "@/lib/catalog/context";
 import { fillDepthLabel } from "@/lib/catalog/fill-depth";
+import { promoCartNote } from "@/lib/pricing";
 import { formatPrice } from "@/lib/money";
 import { submitCartOrder } from "@/lib/orders/submit";
 import {
@@ -62,7 +63,7 @@ export default function CheckoutView() {
         <h2 className="text-xl font-bold">הסל שלכם ריק</h2>
         <p className="mt-2 text-brown-soft">כדי להזמין, הוסיפו קודם מזוזה לסל.</p>
         <Link
-          href="/design"
+          href="/"
           className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-8 font-bold text-white transition hover:bg-[#9c7a3e]"
         >
           לבחירת מזוזה
@@ -71,7 +72,8 @@ export default function CheckoutView() {
     );
   }
 
-  const { items, totalAgorot, hasProblems } = resolveCart(cart.lines, catalog);
+  const { items, totalAgorot, hasProblems, units, promoActive } = resolveCart(cart.lines, catalog);
+  const promoNote = promoActive ? promoCartNote(catalog.promo, units) : null;
   const errors = validateCustomer(values);
   const shown = (key: CustomerFieldKey) => (attempted || touched[key] ? errors[key] : undefined);
   const update = <K extends keyof CustomerValues>(key: K, value: CustomerValues[K]) => setValues((v) => ({ ...v, [key]: value }));
@@ -257,6 +259,12 @@ export default function CheckoutView() {
             </li>
           ))}
         </ul>
+
+        {promoNote && (
+          <p data-checkout-promo className="mt-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-gold-soft">
+            {promoNote.text}
+          </p>
+        )}
 
         <p className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/20 pt-4">
           <span className="font-bold">סה״כ להזמנה</span>

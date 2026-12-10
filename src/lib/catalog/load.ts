@@ -1,6 +1,7 @@
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createPublicSupabase } from "@/lib/supabase/server";
 import { asPriceAgorot } from "@/lib/money";
+import { PROMO_COLUMNS, parsePromo, type Promo } from "@/lib/pricing";
 import { DEFAULT_SETTINGS, SETTING_COLUMNS, parseSettings, type SiteSettings } from "@/lib/settings";
 import type { Catalog, Color, Fill, Model, ModelFit, Parchment } from "./types";
 
@@ -92,6 +93,25 @@ async function loadSettings(supabase: ReturnType<typeof createPublicSupabase>): 
 }
 
 /**
+ * Reads the quantity promotion. Separate from the other settings so a missing column (the SQL of
+ * supabase/opening-promo.sql not run yet) never costs the other settings: there is then simply no
+ * promotion - and create_cart_order applies none either, so prices always agree.
+ */
+async function loadPromo(supabase: ReturnType<typeof createPublicSupabase>): Promise<Promo | null> {
+  try {
+    const { data, error } = await supabase.from("site_settings").select(PROMO_COLUMNS).eq("id", true).maybeSingle();
+    if (error) {
+      console.warn(`[loadCatalog] promotion unavailable, no promotion is shown | code=${error.code ?? "-"} | message=${error.message ?? "-"}`);
+      return null;
+    }
+    return parsePromo(data);
+  } catch (err) {
+    console.warn("[loadCatalog] promotion failed, no promotion is shown:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/**
  * Reads the available parchments that have a price. Like the settings, this can never break the
  * catalog: if the table does not exist yet (supabase/parchments.sql not run) or the request fails,
  * there are simply no parchments and the customer does not see the option at all.
@@ -147,12 +167,13 @@ export async function loadCatalog(): Promise<CatalogResult> {
   }
   try {
     const supabase = createPublicSupabase();
-    const [models, colors, fills, settings, parchments] = await Promise.all([
+    const [models, colors, fills, settings, parchments, promo] = await Promise.all([
       loadModels(supabase),
       supabase.from("colors").select("id, name, hex").eq("available", true).order("sort_order").order("created_at"),
       supabase.from("fills").select("id, name, description").eq("available", true).order("sort_order"),
       loadSettings(supabase),
       loadParchments(supabase),
+      loadPromo(supabase),
     ]);
     if (models.error) logQueryError("models", models.error);
     if (colors.error) logQueryError("colors", colors.error);
@@ -167,6 +188,7 @@ export async function loadCatalog(): Promise<CatalogResult> {
         .map((f): Fill => ({ id: f.id, name: f.name, description: f.description })),
       parchments,
       fillOptionsEnabled: models.fillOptionsEnabled,
+      promo,
       settings,
     };
     // Without at least one model, colour and fill nobody can order: treat as unavailable.

@@ -85,7 +85,7 @@ function Success({ onAgain }: { onAgain: () => void }) {
       <h2 className="text-xl font-bold leading-8">קיבלנו את הבקשה ונחזור אליכם לבדיקת העיצוב והצעת מחיר.</h2>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link
-          href="/design"
+          href="/"
           className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-6 font-bold text-white transition hover:bg-[#9c7a3e]"
         >
           חזרה לבחירת הדגמים

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import LogoutButton from "@/components/admin/LogoutButton";
+import PromoForm from "@/components/admin/PromoForm";
 import SettingsForm from "@/components/admin/SettingsForm";
 import { getAdminContext } from "@/lib/admin/session";
+import { asPriceAgorot } from "@/lib/money";
+import { PROMO_COLUMNS, parsePromo } from "@/lib/pricing";
 import { SETTING_COLUMNS, parseSettings } from "@/lib/settings";
 import { createSessionSupabase } from "@/lib/supabase/server";
 
@@ -21,6 +24,17 @@ export default async function AdminSettingsPage() {
   }
   const notActivated = (!!error && MISSING_TABLE_CODES.has(error.code ?? "")) || (!error && !data);
 
+  // The promotion is read on its own: before supabase/opening-promo.sql its columns do not exist.
+  const [promoRow, modelPrices] = await Promise.all([
+    supabase.from("site_settings").select(PROMO_COLUMNS).eq("id", true).maybeSingle(),
+    supabase.from("models").select("price_agorot").eq("active", true),
+  ]);
+  const promo = promoRow.error ? null : parsePromo(promoRow.data);
+  const regularPrices = ((modelPrices.data ?? []) as { price_agorot: unknown }[]).flatMap((m) => {
+    const price = asPriceAgorot(m.price_agorot);
+    return price === null ? [] : [price];
+  });
+
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-2xl font-bold">הגדרות</h1>
@@ -38,7 +52,20 @@ export default async function AdminSettingsPage() {
           לא הצלחנו לטעון את ההגדרות. רעננו את הדף ונסו שוב.
         </p>
       ) : (
-        <SettingsForm settings={parseSettings(data)} />
+        <>
+          {promo ? (
+            <PromoForm promo={promo} regularPrices={regularPrices} />
+          ) : (
+            <section data-promo-not-activated className="rounded-3xl border border-gold bg-[#fbf6ed] p-5">
+              <h2 className="mb-2 text-lg font-bold">מבצע כמות</h2>
+              <p className="text-brown-soft">
+                כדי להפעיל ולנהל את המבצע מכאן יש להריץ פעם אחת את הקובץ <code dir="ltr">supabase/opening-promo.sql</code> ב-Supabase
+                (SQL Editor). עד אז אין מבצע באתר.
+              </p>
+            </section>
+          )}
+          <SettingsForm settings={parseSettings(data)} />
+        </>
       )}
 
       <section aria-labelledby="account" className="rounded-3xl border border-line bg-white p-5 shadow-sm">

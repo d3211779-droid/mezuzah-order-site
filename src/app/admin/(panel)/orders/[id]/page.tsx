@@ -85,6 +85,15 @@ function ItemCard({ item, index }: { item: OrderItemRow; index: number }) {
             <Row label="כמות">
               <span data-item-quantity>{item.quantity}</span>
             </Row>
+            {item.model_price_agorot !== null &&
+              item.unit_price_agorot !== null &&
+              item.model_price_agorot !== item.unit_price_agorot - (item.parchment_price_agorot ?? 0) && (
+                <Row label="מחיר רגיל למזוזה">
+                  <s data-item-regular-price className="text-brown-soft">
+                    {money(item.model_price_agorot)}
+                  </s>
+                </Row>
+              )}
             {item.has_parchment && item.unit_price_agorot !== null && item.parchment_price_agorot !== null ? (
               <>
                 <Row label="מחיר המזוזה">
@@ -168,6 +177,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               {o.total_amount_agorot !== null && <span className="text-sm text-brown-soft">כולל מע״מ</span>}
             </span>
           </p>
+          {o.promo_applied && (
+            <p data-order-promo className="mt-2 rounded-xl bg-[#e0f0dc] px-3 py-2 text-sm font-medium text-[#2f5f27]">
+              מבצע כמות הופעל
+              {o.promo_unit_price_agorot !== null && ` – ${money(o.promo_unit_price_agorot)} לכל מזוזה (הקלף במחיר מלא)`}
+            </p>
+          )}
           {o.total_amount_agorot === null && (
             <p className="mt-2 text-sm text-brown-soft">הזמנה זו נוצרה לפני שנוספו מחירים לאתר, ולכן אין לה סכום.</p>
           )}

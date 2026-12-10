@@ -212,6 +212,14 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                             כולל קלף
                           </span>
                         )}
+                        {o.promo_applied && (
+                          <span
+                            data-order-promo
+                            className="rounded-full border border-[#aed3a4] bg-[#e0f0dc] px-3 py-0.5 font-medium text-[#2f5f27]"
+                          >
+                            מבצע כמות
+                          </span>
+                        )}
                         <span>
                           סה״כ:{" "}
                           <strong data-order-total className="text-base">
