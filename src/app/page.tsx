@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import CatalogSection, { CatalogLoading } from "@/components/CatalogSection";
 import Header from "@/components/Header";
+import PhotoStrip from "@/components/PhotoStrip";
 import SiteBar from "@/components/SiteBar";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
       <SiteBar />
       <div className="mx-auto max-w-6xl">
         <Header />
+        <PhotoStrip />
         {/* The catalog is read from Supabase per request, so it streams in behind Suspense. */}
         <Suspense fallback={<CatalogLoading />}>
           <Builder searchParams={searchParams} />
