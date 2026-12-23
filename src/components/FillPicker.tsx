@@ -1,7 +1,15 @@
+import Image from "next/image";
 import { useCatalog } from "@/lib/catalog/context";
 import { FILL_DEPTHS } from "@/lib/catalog/fill-depth";
+import type { FillId } from "@/lib/catalog/types";
 import type { ItemValues } from "@/lib/validation";
 import ColorPicker from "./ColorPicker";
+
+/** Close-ups from the shop's own photos, to show what a fill changes. */
+const CLOSE_UPS: Record<FillId, { src: string; alt: string }> = {
+  none: { src: "/images/fill/fill-none.jpg", alt: "תקריב של עיטור חרוט בלי מילוי" },
+  single: { src: "/images/fill/fill-single.jpg", alt: "תקריב של עיטור עם מילוי בצבע זהב" },
+};
 
 type FillValues = Pick<ItemValues, "fillId" | "fillColorId" | "fillDepth">;
 
@@ -25,13 +33,23 @@ export default function FillPicker({ values, onChange }: Props) {
               onChange={() => onChange({ fillId: fill.id })}
               className="peer sr-only"
             />
-            <span className="flex min-h-20 flex-col justify-center rounded-2xl border-2 border-line bg-paper px-4 py-3 transition peer-checked:border-gold peer-checked:bg-[#fbf6ed] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold hover:border-[#cdba99]">
+            <span className="flex h-full min-h-20 flex-col rounded-2xl border-2 border-line bg-paper px-3 py-3 transition peer-checked:border-gold peer-checked:bg-[#fbf6ed] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold hover:border-[#cdba99]">
+              <span className="relative mx-auto mb-2 block aspect-square w-full max-w-52 overflow-hidden rounded-xl">
+                <Image
+                  src={CLOSE_UPS[fill.id].src}
+                  alt={CLOSE_UPS[fill.id].alt}
+                  fill
+                  sizes="(min-width: 640px) 300px, 45vw"
+                  className="object-cover"
+                />
+              </span>
               <span className="font-semibold">{fill.name}</span>
               <span className="text-xs text-brown-soft">{fill.description}</span>
             </span>
           </label>
         ))}
       </div>
+      <p className="mt-2 text-xs text-brown-soft">צילומים של מזוזות שלנו. הצבעים שתבחרו מוצגים בהדמיה.</p>
 
       {values.fillId === "single" && (
         <>
