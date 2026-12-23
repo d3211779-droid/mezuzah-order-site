@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart/context";
 import { MAX_LINES, MAX_QUANTITY } from "@/lib/cart/store";
 import { useCatalog } from "@/lib/catalog/context";
@@ -16,6 +16,7 @@ import ColorPicker from "./ColorPicker";
 import CustomDesignCard from "./CustomDesignCard";
 import FillPicker from "./FillPicker";
 import GoodToKnow from "./GoodToKnow";
+import MobileAddBar from "./MobileAddBar";
 import ModelPicker from "./ModelPicker";
 import OrderSummary from "./OrderSummary";
 import ParchmentPicker from "./ParchmentPicker";
@@ -94,6 +95,7 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
   const [attempted, setAttempted] = useState(false);
   const [addedToast, setAddedToast] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
 
   // Coming from "לבחירת הדגם": the model is done, so take the customer straight to the colour step.
   useEffect(() => {
@@ -185,6 +187,8 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
                   ...(allows ? {} : { fillId: defaultFillId, fillColorId: null, fillDepth: DEFAULT_FILL_DEPTH }),
                 }));
                 blur("model");
+                // the confirmation would cover the bottom bar of the next mezuzah
+                setAddedToast(false);
               }}
             />
             <CustomDesignCard />
@@ -281,6 +285,7 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
             )}
 
             <button
+              ref={addButtonRef}
               type="submit"
               className="mt-5 min-h-14 w-full rounded-2xl bg-gold px-6 text-lg font-bold text-white transition hover:bg-[#9c7a3e] active:scale-[0.99]"
             >
@@ -289,6 +294,8 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
           </div>
         </aside>
       </div>
+
+      <MobileAddBar values={values} anchorRef={addButtonRef} />
 
       {addedToast && <AddedToast onClose={() => setAddedToast(false)} />}
     </form>
