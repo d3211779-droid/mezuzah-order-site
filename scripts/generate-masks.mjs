@@ -8,13 +8,13 @@
  * checkerboard background, so both polygons are hand-measured per image. The design area is
  * found automatically from the (contrast-stretched) shading.
  *
- * Usage:  node scripts/generate-masks.cjs [--debug <dir>]
+ * Usage:  node scripts/generate-masks.mjs [--debug <dir>]
  */
-const sharp = require("sharp");
-const fs = require("fs");
-const path = require("path");
+import sharp from "sharp";
+import fs from "node:fs";
+import path from "node:path";
 
-const IMG_DIR = path.join(__dirname, "..", "public", "images", "mezuzahs");
+const IMG_DIR = path.join(import.meta.dirname, "..", "public", "images", "mezuzahs");
 const OUT_DIR = path.join(IMG_DIR, "masks");
 const N = 1024;
 const debugIdx = process.argv.indexOf("--debug");
