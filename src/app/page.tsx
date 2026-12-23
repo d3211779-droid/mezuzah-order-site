@@ -20,7 +20,8 @@ async function Builder({ searchParams }: { searchParams: SearchParams }) {
 /** The main page IS the order screen: choosing a mezuzah is the first thing customers see. */
 export default function Home({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="min-h-screen bg-cream text-brown">
+    // the extra bottom space keeps the end of the page clear of the phone "add to cart" bar
+    <main className="min-h-screen bg-cream text-brown max-lg:has-[[data-mobile-add-bar]]:pb-24">
       <SiteBar />
       <div className="mx-auto max-w-6xl">
         <Header />
