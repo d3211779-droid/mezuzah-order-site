@@ -1,7 +1,12 @@
+import { useEffect, useRef } from "react";
 import { useCatalog } from "@/lib/catalog/context";
 import type { Model } from "@/lib/catalog/types";
 import { formatPrice } from "@/lib/money";
+import ModelImage from "./ModelImage";
 import ZoomableModelImage from "./ZoomableModelImage";
+
+/** Only for comparing sizes: the design is painted dark so its outline is easy to see. */
+const SIZE_TINT = { bodyHex: null, fillHex: "#5a4632" };
 
 type Props = {
   value: string | null;
@@ -48,6 +53,15 @@ export default function ModelPicker({ value, onChange }: Props) {
   const designs = groupByDesign(models);
   const current = designs.find((d) => d.options.some((o) => o.model.id === value));
 
+  // After a design is tapped, bring its sizes into view: on a phone they can be below the screen.
+  const sizesRef = useRef<HTMLDivElement>(null);
+  const showSizes = useRef(false);
+  useEffect(() => {
+    if (!showSizes.current) return;
+    showSizes.current = false;
+    sizesRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [value]);
+
   return (
     <>
       {nothingOrderable && (
@@ -83,7 +97,10 @@ export default function ModelPicker({ value, onChange }: Props) {
                 value={model.id}
                 checked={selected}
                 disabled={!orderable}
-                onChange={() => onChange(model.id)}
+                onChange={() => {
+                  showSizes.current = true;
+                  onChange(model.id);
+                }}
                 className="sr-only"
               />
               <div className={orderable ? "" : "opacity-70"}>
@@ -103,6 +120,9 @@ export default function ModelPicker({ value, onChange }: Props) {
                   <span className="block text-sm font-semibold leading-tight sm:text-base">
                     {design.options.length > 1 ? design.name : model.name}
                   </span>
+                  {design.options.length > 1 && (
+                    <span className="block text-xs text-brown-soft">{design.options.length} גדלים לבחירה</span>
+                  )}
                   {orderable ? (
                     <span data-price className="block text-sm font-bold text-gold-deep">
                       {from && "החל מ־"}
@@ -131,31 +151,48 @@ export default function ModelPicker({ value, onChange }: Props) {
       </div>
 
       {current && current.options.length > 1 && (
-        <fieldset data-model-sizes className="mt-4">
-          <legend className="mb-2 text-sm font-semibold">גודל העיטור – {current.name}</legend>
-          <div className="flex flex-wrap gap-2">
-            {current.options.map(({ model, size }) => (
-              <label
-                key={model.id}
-                className="flex min-h-12 min-w-24 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-line bg-paper px-4 py-2 text-sm font-semibold transition has-[:checked]:border-gold has-[:checked]:bg-[#fbf6ed] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
-              >
-                <input
-                  type="radio"
-                  name="model-size"
-                  value={model.id}
-                  checked={value === model.id}
-                  disabled={model.priceAgorot === null}
-                  onChange={() => onChange(model.id)}
-                  className="sr-only"
-                />
-                {size}
-                {model.priceAgorot !== null && model.priceAgorot !== current.options[0].model.priceAgorot && (
-                  <span className="font-bold text-gold-deep">{formatPrice(model.priceAgorot)}</span>
-                )}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        // the bottom scroll margin keeps the box above the phone "add to cart" bar
+        <div ref={sizesRef} data-model-sizes className="mt-4 scroll-mb-28 rounded-2xl border-2 border-gold bg-[#fbf6ed] p-3 sm:p-4">
+          <fieldset>
+            <legend className="float-start w-full text-lg font-bold">בחרו גודל עיטור – {current.name}</legend>
+            <p className="clear-both mb-3 text-sm leading-6 text-brown-soft">
+              המזוזה נשארת באותו גודל, רק העיטור משתנה. בתמונות הוא צבוע כהה כדי שיהיה קל להשוות.
+            </p>
+            <div className="flex justify-center gap-2 sm:gap-3">
+              {current.options.map(({ model, size }) => (
+                <label
+                  key={model.id}
+                  className="flex max-w-36 flex-1 cursor-pointer flex-col items-center overflow-hidden rounded-xl border-2 border-line bg-white transition has-[:checked]:border-gold has-[:checked]:shadow-md has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
+                >
+                  <input
+                    type="radio"
+                    name="model-size"
+                    value={model.id}
+                    checked={value === model.id}
+                    disabled={model.priceAgorot === null}
+                    onChange={() => onChange(model.id)}
+                    className="peer sr-only"
+                  />
+                  {/* a square photo cut at the sides, so the narrow box still shows a tall mezuzah */}
+                  <span className="relative block h-48 w-full overflow-hidden">
+                    <ModelImage
+                      model={model}
+                      tint={SIZE_TINT}
+                      className="!absolute left-1/2 top-0 h-48 w-48 -translate-x-1/2"
+                      sizes="192px"
+                    />
+                  </span>
+                  <span className="flex min-h-11 w-full flex-col items-center justify-center border-t border-line px-1 py-1 text-base font-bold peer-checked:bg-gold peer-checked:text-white">
+                    {size}
+                    {model.priceAgorot !== null && model.priceAgorot !== current.options[0].model.priceAgorot && (
+                      <span className="text-sm">{formatPrice(model.priceAgorot)}</span>
+                    )}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
       )}
     </>
   );
