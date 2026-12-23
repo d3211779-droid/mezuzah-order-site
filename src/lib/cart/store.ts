@@ -178,6 +178,17 @@ export function removeLine(key: string) {
   write(getSnapshot().lines.filter((l) => l.key !== key));
 }
 
+/** Undo of a removal: the line goes back to where it was, with the quantity it had. */
+export function restoreLine(line: CartLine, index: number) {
+  const lines = getSnapshot().lines;
+  if (lines.some((l) => l.key === line.key)) {
+    // the same mezuzah was added again in the meantime (another tab)
+    write(lines.map((l) => (l.key === line.key ? { ...l, quantity: clampQuantity(l.quantity + line.quantity) } : l)));
+    return;
+  }
+  write([...lines.slice(0, index), line, ...lines.slice(index)].slice(0, MAX_LINES));
+}
+
 export function clearCart() {
   write([]);
 }

@@ -7,6 +7,7 @@ import {
   getServerSnapshot,
   getSnapshot,
   removeLine,
+  restoreLine,
   setQuantity,
   subscribe,
   type AddResult,
@@ -23,6 +24,8 @@ type CartApi = {
   add: (line: NewCartLine) => AddResult;
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
+  /** Undo of remove: puts the line back at its old position. */
+  restore: (line: CartLine, index: number) => void;
   clear: () => void;
 };
 
@@ -39,6 +42,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add: addLine,
       setQuantity,
       remove: removeLine,
+      restore: restoreLine,
       clear: clearCart,
     }),
     [snapshot],
