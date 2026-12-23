@@ -276,6 +276,7 @@ export default function CheckoutView() {
           </span>
         </p>
         <p className="mt-2 text-xs text-[#d9c39a]">אין תשלום באתר. ניצור איתך קשר לסגירת התשלום והאספקה.</p>
+        <p className="mt-1 text-xs text-[#d9c39a]">איסוף עצמי בתיאום מראש.</p>
 
         {attempted && Object.keys(errors).length > 0 && (
           <p role="alert" className="mt-4 rounded-xl bg-white/10 p-3 text-sm">

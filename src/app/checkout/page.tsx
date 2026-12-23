@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CatalogGate, CatalogLoading } from "@/components/CatalogSection";
 import CheckoutView from "@/components/CheckoutView";
 import SiteBar from "@/components/SiteBar";
+import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "פרטי הזמנה",
@@ -21,6 +22,7 @@ export default function CheckoutPage() {
           </CatalogGate>
         </Suspense>
       </div>
+      <SiteFooter />
     </main>
   );
 }

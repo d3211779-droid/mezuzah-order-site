@@ -4,6 +4,7 @@ import CatalogSection, { CatalogLoading } from "@/components/CatalogSection";
 import Header from "@/components/Header";
 import PhotoStrip from "@/components/PhotoStrip";
 import SiteBar from "@/components/SiteBar";
+import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "מזוזות מעוצבות בהתאמה אישית",
@@ -32,6 +33,7 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
           <Builder searchParams={searchParams} />
         </Suspense>
       </div>
+      <SiteFooter />
     </main>
   );
 }

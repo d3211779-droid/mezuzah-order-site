@@ -113,7 +113,7 @@ export default function CartView() {
   const units = cart.lines.reduce((sum, l) => sum + l.quantity, 0);
 
   return (
-    <div className="grid gap-6 pb-28 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:pb-0">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div>
         <div className="mb-4 empty:hidden">
           <PromoNote promo={catalog.promo} units={promoUnits} />
@@ -129,10 +129,12 @@ export default function CartView() {
         <p className="text-xs text-brown-soft">
           עד {MAX_LINES} מוצרים שונים בסל ו-{MAX_QUANTITY} יחידות מכל מוצר.
         </p>
+        <p className="mt-2 text-sm text-brown-soft">איסוף עצמי בתיאום מראש.</p>
       </div>
 
       <section
         aria-label="סיכום ההזמנה"
+        data-cart-summary
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white p-4 shadow-[0_-4px_16px_rgba(60,48,40,0.08)] lg:sticky lg:top-16 lg:rounded-3xl lg:border lg:p-6 lg:shadow-sm"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 lg:block">
