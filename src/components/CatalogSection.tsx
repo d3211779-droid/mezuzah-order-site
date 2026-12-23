@@ -4,6 +4,7 @@ import { CatalogProvider } from "@/lib/catalog/context";
 import { loadCatalog } from "@/lib/catalog/load";
 import DesignInfo from "./DesignInfo";
 import OrderBuilder from "./OrderBuilder";
+import OrderNotes from "./OrderNotes";
 import PromoBanner from "./PromoBanner";
 import RetryButton from "./RetryButton";
 
@@ -28,6 +29,7 @@ export async function CatalogGate({ children }: { children: ReactNode }) {
 export default function CatalogSection({ initialModelId = null }: { initialModelId?: string | null }) {
   return (
     <CatalogGate>
+      <OrderNotes />
       <PromoBanner />
       <OrderBuilder initialModelId={initialModelId} />
       <DesignInfo />

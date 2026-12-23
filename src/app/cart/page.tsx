@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CatalogGate, CatalogLoading } from "@/components/CatalogSection";
 import CartView from "@/components/CartView";
 import SiteBar from "@/components/SiteBar";
+import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "סל הקניות",
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
 
 export default function CartPage() {
   return (
-    <main className="min-h-screen bg-cream text-brown">
+    // the extra bottom space keeps the footer clear of the phone summary bar
+    <main className="min-h-screen bg-cream text-brown max-lg:has-[[data-cart-summary]]:pb-28">
       <SiteBar />
       <div className="mx-auto max-w-6xl px-4 py-6">
         <h1 className="mb-5 text-3xl font-bold">סל הקניות</h1>
@@ -22,6 +24,7 @@ export default function CartPage() {
           </CatalogGate>
         </Suspense>
       </div>
+      <SiteFooter />
     </main>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CustomDesignForm from "@/components/CustomDesignForm";
 import SiteBar from "@/components/SiteBar";
+import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "עיצוב אישי",
@@ -25,6 +26,7 @@ export default function CustomDesignPage() {
         </header>
         <CustomDesignForm />
       </div>
+      <SiteFooter />
     </main>
   );
 }
