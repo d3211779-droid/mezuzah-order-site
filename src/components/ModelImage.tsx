@@ -96,6 +96,7 @@ export default function ModelImage({
   tint,
 }: Props) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <span className={`relative block overflow-hidden rounded-xl bg-white ${className}`}>
@@ -104,21 +105,31 @@ export default function ModelImage({
           התמונה תתעדכן בקרוב
         </span>
       ) : (
-        <span className="absolute inset-0 isolate" style={model.fit ? fitStyle(model.fit) : undefined}>
-          <Image
-            src={model.imageUrl}
-            alt={`מזוזה בדגם ${model.name}`}
-            // Photos uploaded from the admin panel live on Supabase Storage (remote URL).
-            unoptimized={!model.imageUrl.startsWith("/")}
-            fill
-            preload={preload}
-            sizes={sizes}
-            className="object-contain"
-            style={model.maskBodyUrl ? masked(model.maskBodyUrl) : undefined}
-            onError={() => setFailed(true)}
-          />
-          {tint && <TintLayers model={model} tint={tint} />}
-        </span>
+        <>
+          {!loaded && (
+            // a mezuzah-shaped placeholder until the photo arrives, instead of an empty white box
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-[10%] h-4/5 w-[14%] -translate-x-1/2 animate-pulse rounded-md bg-line motion-reduce:animate-none"
+            />
+          )}
+          <span className="absolute inset-0 isolate" style={model.fit ? fitStyle(model.fit) : undefined}>
+            <Image
+              src={model.imageUrl}
+              alt={`מזוזה בדגם ${model.name}`}
+              // Photos uploaded from the admin panel live on Supabase Storage (remote URL).
+              unoptimized={!model.imageUrl.startsWith("/")}
+              fill
+              preload={preload}
+              sizes={sizes}
+              className="object-contain"
+              style={model.maskBodyUrl ? masked(model.maskBodyUrl) : undefined}
+              onLoad={() => setLoaded(true)}
+              onError={() => setFailed(true)}
+            />
+            {tint && <TintLayers model={model} tint={tint} />}
+          </span>
+        </>
       )}
     </span>
   );

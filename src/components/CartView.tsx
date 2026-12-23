@@ -1,17 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import { useState, type ReactNode } from "react";
 import { useCart } from "@/lib/cart/context";
 import { PROBLEM_TEXT, resolveCart, type ResolvedLine } from "@/lib/cart/resolve";
-import { MAX_LINES, MAX_QUANTITY } from "@/lib/cart/store";
+import { MAX_LINES, MAX_QUANTITY, type CartLine } from "@/lib/cart/store";
 import { useCatalog } from "@/lib/catalog/context";
 import { formatPrice } from "@/lib/money";
 import { ItemDetails, ItemThumb, PromoNote, UnitPrice } from "./CartItemParts";
+import Skeleton from "./Skeleton";
 
 const stepButton =
   "flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-xl font-bold transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40";
 
-function CartItemCard({ item }: { item: ResolvedLine }) {
+/** The last removed line, kept so it can be put back. */
+type Removed = { line: CartLine; index: number; name: string };
+
+function RemovedNotice({ name, onUndo }: { name: string; onUndo: () => void }) {
+  return (
+    <div
+      role="status"
+      data-removed-notice
+      className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-gold bg-[#fbf6ed] px-4 py-2 text-start"
+    >
+      <span className="text-sm">המזוזה &quot;{name}&quot; הוסרה מהסל</span>
+      <button
+        type="button"
+        autoFocus
+        onClick={onUndo}
+        className="inline-flex min-h-11 items-center rounded-lg px-2 font-bold text-gold-deep underline underline-offset-4"
+      >
+        ביטול ההסרה
+      </button>
+    </div>
+  );
+}
+
+function CartItemCard({ item, onRemove }: { item: ResolvedLine; onRemove: (name: string) => void }) {
   const cart = useCart();
   const { line } = item;
   const name = item.model?.name ?? (line.modelName || "הדגם");
@@ -72,7 +97,7 @@ function CartItemCard({ item }: { item: ResolvedLine }) {
       <div className="mt-3 border-t border-line pt-2">
         <button
           type="button"
-          onClick={() => cart.remove(line.key)}
+          onClick={() => onRemove(name)}
           className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-error underline-offset-4 hover:underline"
         >
           הסר מהסל
@@ -85,32 +110,49 @@ function CartItemCard({ item }: { item: ResolvedLine }) {
 export default function CartView() {
   const cart = useCart();
   const catalog = useCatalog();
+  const [removed, setRemoved] = useState<Removed | null>(null);
 
-  if (!cart.ready) {
-    return (
-      <p role="status" className="py-16 text-center text-brown-soft">
-        טוען את הסל…
-      </p>
-    );
-  }
+  const remove = (line: CartLine, name: string) => {
+    setRemoved({ line, name, index: cart.lines.findIndex((l) => l.key === line.key) });
+    cart.remove(line.key);
+  };
+  // shown where the removed card was, so it is right where the customer is looking
+  const notice = removed && (
+    <RemovedNotice
+      name={removed.name}
+      onUndo={() => {
+        cart.restore(removed.line, removed.index);
+        setRemoved(null);
+      }}
+    />
+  );
+
+  if (!cart.ready) return <Skeleton label="טוען את הסל…" shape="list" />;
 
   if (cart.lines.length === 0) {
     return (
-      <div data-cart-empty className="mx-auto max-w-md rounded-3xl border border-line bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-bold">הסל שלכם ריק</h2>
-        <p className="mt-2 text-brown-soft">בחרו דגם, צבע ומילוי והוסיפו את המזוזה לסל.</p>
-        <Link
-          href="/"
-          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-8 font-bold text-white transition hover:bg-[#9c7a3e]"
-        >
-          לבחירת מזוזה
-        </Link>
+      <div className="mx-auto max-w-md space-y-4">
+      {notice}
+        <div data-cart-empty className="rounded-3xl border border-line bg-white p-8 text-center shadow-sm">
+          <h2 className="text-xl font-bold">הסל שלכם ריק</h2>
+          <p className="mt-2 text-brown-soft">בחרו דגם, צבע ומילוי והוסיפו את המזוזה לסל.</p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-8 font-bold text-white transition hover:bg-[#9c7a3e]"
+          >
+            לבחירת מזוזה
+          </Link>
+        </div>
       </div>
     );
   }
 
   const { items, totalAgorot, hasProblems, units: promoUnits } = resolveCart(cart.lines, catalog);
   const units = cart.lines.reduce((sum, l) => sum + l.quantity, 0);
+  const rows: ReactNode[] = items.map((item) => (
+    <CartItemCard key={item.line.key} item={item} onRemove={(name) => remove(item.line, name)} />
+  ));
+  if (notice) rows.splice(Math.min(removed!.index, rows.length), 0, <li key="removed">{notice}</li>);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -119,9 +161,7 @@ export default function CartView() {
           <PromoNote promo={catalog.promo} units={promoUnits} />
         </div>
         <ul className="space-y-4">
-          {items.map((item) => (
-            <CartItemCard key={item.line.key} item={item} />
-          ))}
+          {rows}
         </ul>
         <Link href="/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-gold-deep">
           + הוספת מזוזה נוספת

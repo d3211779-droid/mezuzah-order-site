@@ -16,7 +16,7 @@ export default function CheckoutPage() {
       <SiteBar />
       <div className="mx-auto max-w-6xl px-4 py-6">
         <h1 className="mb-5 text-3xl font-bold">פרטי הזמנה</h1>
-        <Suspense fallback={<CatalogLoading />}>
+        <Suspense fallback={<CatalogLoading shape="list" />}>
           <CatalogGate>
             <CheckoutView />
           </CatalogGate>

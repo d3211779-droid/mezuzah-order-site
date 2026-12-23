@@ -19,6 +19,7 @@ import {
 } from "@/lib/validation";
 import { ItemThumb } from "./CartItemParts";
 import ConfirmationScreen from "./ConfirmationScreen";
+import Skeleton from "./Skeleton";
 
 const inputClass = (invalid: boolean) =>
   `w-full min-h-12 rounded-xl border bg-paper px-4 py-3 text-base outline-none transition focus:border-gold focus:ring-2 focus:ring-gold-soft ${
@@ -49,13 +50,7 @@ export default function CheckoutView() {
   // Right after a successful order the cart is empty on purpose - show the confirmation.
   if (confirmed) return <ConfirmationScreen {...confirmed} />;
 
-  if (!cart.ready) {
-    return (
-      <p role="status" className="py-16 text-center text-brown-soft">
-        טוען את הסל…
-      </p>
-    );
-  }
+  if (!cart.ready) return <Skeleton label="טוען את הסל…" shape="list" />;
 
   if (cart.lines.length === 0) {
     return (

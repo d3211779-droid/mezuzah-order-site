@@ -18,7 +18,7 @@ export default function CartPage() {
       <div className="mx-auto max-w-6xl px-4 py-6">
         <h1 className="mb-5 text-3xl font-bold">סל הקניות</h1>
         {/* Live prices come from Supabase per request, so this streams in behind Suspense. */}
-        <Suspense fallback={<CatalogLoading />}>
+        <Suspense fallback={<CatalogLoading shape="list" />}>
           <CatalogGate>
             <CartView />
           </CatalogGate>

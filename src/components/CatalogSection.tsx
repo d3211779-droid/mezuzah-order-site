@@ -7,6 +7,7 @@ import OrderBuilder from "./OrderBuilder";
 import OrderNotes from "./OrderNotes";
 import PromoBanner from "./PromoBanner";
 import RetryButton from "./RetryButton";
+import Skeleton from "./Skeleton";
 
 /**
  * Loads the catalog from Supabase on every request and gives it to its children.
@@ -50,10 +51,6 @@ function CatalogUnavailable() {
   );
 }
 
-export function CatalogLoading() {
-  return (
-    <p role="status" className="px-4 pb-16 text-center text-brown-soft">
-      טוען את הקטלוג…
-    </p>
-  );
+export function CatalogLoading({ shape = "grid" }: { shape?: "grid" | "list" }) {
+  return <Skeleton label="טוען את הקטלוג…" shape={shape} />;
 }

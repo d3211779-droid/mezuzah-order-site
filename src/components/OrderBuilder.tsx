@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart/context";
 import { MAX_LINES, MAX_QUANTITY } from "@/lib/cart/store";
 import { useCatalog } from "@/lib/catalog/context";
@@ -23,9 +23,9 @@ import ParchmentPicker from "./ParchmentPicker";
 import SectionCard from "./SectionCard";
 import SelectedModelPreview from "./SelectedModelPreview";
 
-const initialValues = (defaultFillId: string): ItemValues => ({
+const initialValues = (defaultFillId: string, defaultColorId: string | null): ItemValues => ({
   modelId: null,
-  colorId: null,
+  colorId: defaultColorId,
   fillId: defaultFillId,
   fillColorId: null,
   fillDepth: DEFAULT_FILL_DEPTH,
@@ -88,14 +88,20 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
   const { personalTextMax, personalTextSizeNote } = catalog.settings;
   // "No fill" is the default; if it is switched off in the admin panel, the first available fill is used.
   const defaultFillId = (catalog.fills.find((f) => f.id === "none") ?? catalog.fills[0]).id;
+  // White starts selected. If it is renamed or unavailable, the customer picks a colour as before.
+  const defaultColorId = catalog.colors.find((c) => c.name.trim() === "לבן")?.id ?? null;
   // A model chosen on the home page starts selected - but only if it exists and has a price.
   const preselected = catalog.models.find((m) => m.id === initialModelId && m.priceAgorot !== null)?.id ?? null;
-  const [values, setValues] = useState<ItemValues>(() => ({ ...initialValues(defaultFillId), modelId: preselected }));
+  const [values, setValues] = useState<ItemValues>(() => ({
+    ...initialValues(defaultFillId, defaultColorId),
+    modelId: preselected,
+  }));
   const [touched, setTouched] = useState<Partial<Record<ItemFieldKey, boolean>>>({});
   const [attempted, setAttempted] = useState(false);
   const [addedToast, setAddedToast] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
+  const holdRef = useRef<{ el: Element; top: number } | null>(null);
 
   // Coming from "לבחירת הדגם": the model is done, so take the customer straight to the colour step.
   useEffect(() => {
@@ -154,13 +160,24 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
       return;
     }
 
-    // Ready for the next mezuzah: clear the selection, say so, and go back to the top.
-    setValues(initialValues(defaultFillId));
+    // Ready for the next mezuzah: clear the selection and say so, without moving the customer.
+    const inView = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)?.closest("section");
+    holdRef.current = inView ? { el: inView, top: inView.getBoundingClientRect().top } : null;
+    setValues(initialValues(defaultFillId, defaultColorId));
     setTouched({});
     setAttempted(false);
     setAddedToast(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  // Clearing the selection removes the size box higher up. Keep what was on screen where it was
+  // (Safari does not do this by itself).
+  useLayoutEffect(() => {
+    const hold = holdRef.current;
+    holdRef.current = null;
+    if (hold?.el.isConnected) {
+      window.scrollBy({ top: hold.el.getBoundingClientRect().top - hold.top, behavior: "instant" });
+    }
+  }, [values]);
 
   const textError = shown("personalText");
   const textLength = values.personalText.length;
