@@ -2,11 +2,11 @@ import { useEffect, useRef } from "react";
 import { useCatalog } from "@/lib/catalog/context";
 import type { Model } from "@/lib/catalog/types";
 import { formatPrice } from "@/lib/money";
-import ModelImage from "./ModelImage";
-import ZoomableModelImage from "./ZoomableModelImage";
+import { TallModelImage } from "./ModelImage";
+import { OptionCheck, optionTile } from "./option";
 
-/** Only for comparing sizes: the design is painted dark so its outline is easy to see. */
-const SIZE_TINT = { bodyHex: null, fillHex: "#5a4632" };
+/** Only for comparing: the engraving is darkened, because white on white is hard to tell apart. */
+const COMPARE_TINT = { bodyHex: null, fillHex: "#8a7560" };
 
 type Props = {
   value: string | null;
@@ -42,10 +42,9 @@ function groupByDesign(models: Model[]): Design[] {
 }
 
 /**
- * One card per design: two per row on phones and tablets, four on wide desktops. The size of the
- * chosen design is picked below the cards.
- * The photo opens a larger view; the name row below it selects the design.
- * A design without any price is shown (you can still zoom its photo) but cannot be selected.
+ * One card per design: two per row on phones and tablets, four on wide desktops. The whole card
+ * selects the design; its size is picked below the cards.
+ * A design without any price is shown but cannot be selected.
  */
 export default function ModelPicker({ value, onChange }: Props) {
   const { models } = useCatalog();
@@ -65,11 +64,11 @@ export default function ModelPicker({ value, onChange }: Props) {
   return (
     <>
       {nothingOrderable && (
-        <p role="status" className="mb-4 rounded-xl bg-[#fbf6ed] px-4 py-3 text-sm text-gold-deep">
+        <p role="status" className="mb-4 rounded-lg bg-tint px-4 py-3 text-sm text-gold-deep">
           כרגע לא ניתן להזמין – המחירים יעודכנו בקרוב.
         </p>
       )}
-      <div role="radiogroup" aria-label="דגם" className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+      <div role="radiogroup" aria-label="דגם" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {designs.map((design, index) => {
           const chosen = design.options.find((o) => o.model.id === value)?.model;
           const model =
@@ -79,90 +78,69 @@ export default function ModelPicker({ value, onChange }: Props) {
           const from = !chosen && new Set(prices).size > 1;
           const price = from ? Math.min(...prices) : model.priceAgorot;
           const orderable = price !== null;
-          const selected = orderable && chosen !== undefined;
-          const inputId = `design-${design.options[0].model.id}`;
           return (
-            <div
+            <label
               key={design.key}
               data-model-card
               data-orderable={orderable}
-              className={`rounded-2xl border-2 border-line p-2 transition has-[:checked]:border-gold has-[:checked]:bg-[#fbf6ed] has-[:checked]:shadow-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold sm:p-3 ${
-                orderable ? "bg-paper" : "bg-[#f6f2ea]"
-              }`}
+              className={`relative block ${orderable ? "cursor-pointer" : "cursor-not-allowed"}`}
             >
               <input
-                id={inputId}
                 type="radio"
                 name="model"
                 value={model.id}
-                checked={selected}
+                checked={orderable && chosen !== undefined}
                 disabled={!orderable}
                 onChange={() => {
                   showSizes.current = true;
                   onChange(model.id);
                 }}
-                className="sr-only"
+                className="peer sr-only"
               />
-              <div className={orderable ? "" : "opacity-70"}>
-                <ZoomableModelImage
+              <span className={`flex h-full flex-col overflow-hidden ${optionTile}`}>
+                <TallModelImage
                   model={model}
-                  sizes="(min-width: 1280px) 180px, (min-width: 640px) 45vw, 46vw"
+                  tint={COMPARE_TINT}
+                  className={`aspect-[4/5] ${orderable ? "" : "opacity-60"}`}
+                  sizes="(min-width: 1280px) 220px, (min-width: 640px) 440px, 58vw"
                   preload={index < 2}
                 />
-              </div>
-              <label
-                htmlFor={inputId}
-                className={`-mx-2 -mb-2 mt-1 flex min-h-12 items-center justify-between gap-2 px-3 py-2 sm:-mx-3 sm:-mb-3 ${
-                  orderable ? "cursor-pointer" : "cursor-not-allowed"
-                }`}
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold leading-tight sm:text-base">
+                <span className="flex flex-col px-3 py-2.5">
+                  <span className="font-semibold leading-tight">
                     {design.options.length > 1 ? design.name : model.name}
                   </span>
                   {design.options.length > 1 && (
-                    <span className="block text-xs text-brown-soft">{design.options.length} גדלים לבחירה</span>
+                    <span className="mt-0.5 text-xs text-brown-soft">{design.options.length} גדלים לבחירה</span>
                   )}
                   {orderable ? (
-                    <span data-price className="block text-sm font-bold text-gold-deep">
+                    <span data-price className="mt-0.5 text-sm font-bold text-gold-deep">
                       {from && "החל מ־"}
                       {formatPrice(price)}
                     </span>
                   ) : (
-                    <span data-no-price className="block text-xs text-brown-soft sm:text-sm">
+                    <span data-no-price className="mt-0.5 text-xs text-brown-soft sm:text-sm">
                       המחיר יעודכן בקרוב
                     </span>
                   )}
                 </span>
-                {!orderable ? null : selected ? (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-sm text-white"
-                  >
-                    ✓
-                  </span>
-                ) : (
-                  <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full border-2 border-line" />
-                )}
-              </label>
-            </div>
+              </span>
+              <OptionCheck />
+            </label>
           );
         })}
       </div>
 
       {current && current.options.length > 1 && (
-        // the bottom scroll margin keeps the box above the phone "add to cart" bar
-        <div ref={sizesRef} data-model-sizes className="mt-4 scroll-mb-28 rounded-2xl border-2 border-gold bg-[#fbf6ed] p-3 sm:p-4">
+        // the bottom scroll margin keeps the sizes above the phone "add to cart" bar
+        <div ref={sizesRef} data-model-sizes className="mt-4 scroll-mb-28 rounded-lg bg-tint p-3 sm:p-4">
           <fieldset>
             <legend className="float-start w-full text-lg font-bold">בחרו גודל עיטור – {current.name}</legend>
-            <p className="clear-both mb-3 text-sm leading-6 text-brown-soft">
-              המזוזה נשארת באותו גודל, רק העיטור משתנה. בתמונות הוא צבוע כהה כדי שיהיה קל להשוות.
-            </p>
+            <p className="clear-both mb-3 text-sm text-brown-soft">הגודל הוא של העיטור, לא של המזוזה.</p>
             <div className="flex justify-center gap-2 sm:gap-3">
               {current.options.map(({ model, size }) => (
                 <label
                   key={model.id}
-                  className="flex max-w-36 flex-1 cursor-pointer flex-col items-center overflow-hidden rounded-xl border-2 border-line bg-white transition has-[:checked]:border-gold has-[:checked]:shadow-md has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
+                  className="relative block max-w-36 flex-1 cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
                 >
                   <input
                     type="radio"
@@ -173,21 +151,19 @@ export default function ModelPicker({ value, onChange }: Props) {
                     onChange={() => onChange(model.id)}
                     className="peer sr-only"
                   />
-                  {/* a square photo cut at the sides, so the narrow box still shows a tall mezuzah */}
-                  <span className="relative block h-48 w-full overflow-hidden">
-                    <ModelImage
-                      model={model}
-                      tint={SIZE_TINT}
-                      className="!absolute left-1/2 top-0 h-48 w-48 -translate-x-1/2"
-                      sizes="192px"
-                    />
+                  <span className={`flex flex-col overflow-hidden ${optionTile} peer-checked:[&_[data-size-name]]:bg-gold-deep peer-checked:[&_[data-size-name]]:text-white`}>
+                    <TallModelImage model={model} tint={COMPARE_TINT} className="h-48" sizes="192px" />
+                    <span
+                      data-size-name
+                      className="flex min-h-11 w-full flex-col items-center justify-center px-1 py-1 text-base font-bold"
+                    >
+                      {size}
+                      {model.priceAgorot !== null && model.priceAgorot !== current.options[0].model.priceAgorot && (
+                        <span className="text-sm">{formatPrice(model.priceAgorot)}</span>
+                      )}
+                    </span>
                   </span>
-                  <span className="flex min-h-11 w-full flex-col items-center justify-center border-t border-line px-1 py-1 text-base font-bold peer-checked:bg-gold peer-checked:text-white">
-                    {size}
-                    {model.priceAgorot !== null && model.priceAgorot !== current.options[0].model.priceAgorot && (
-                      <span className="text-sm">{formatPrice(model.priceAgorot)}</span>
-                    )}
-                  </span>
+                  <OptionCheck />
                 </label>
               ))}
             </div>

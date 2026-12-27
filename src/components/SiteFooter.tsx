@@ -1,5 +1,5 @@
 const PHONE = "053-300-6797";
-const linkClass = "inline-flex min-h-11 items-center gap-1 px-2font-semibold text-gold-deep underline underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center gap-1 px-2 font-semibold text-gold-deep underline underline-offset-4";
 
 /** Contact line at the end of every customer page. */
 export default function SiteFooter() {

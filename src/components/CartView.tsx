@@ -11,7 +11,7 @@ import { ItemDetails, ItemThumb, PromoNote, UnitPrice } from "./CartItemParts";
 import Skeleton from "./Skeleton";
 
 const stepButton =
-  "flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-xl font-bold transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40";
+  "flex h-11 w-11 items-center justify-center rounded-lg border border-field bg-white text-xl font-bold transition hover:border-gold-deep aria-disabled:cursor-not-allowed aria-disabled:opacity-40";
 
 /** The last removed line, kept so it can be put back. */
 type Removed = { line: CartLine; index: number; name: string };
@@ -21,7 +21,7 @@ function RemovedNotice({ name, onUndo }: { name: string; onUndo: () => void }) {
     <div
       role="status"
       data-removed-notice
-      className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-gold bg-[#fbf6ed] px-4 py-2 text-start"
+      className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-white px-4 py-2 text-start"
     >
       <span className="text-sm">המזוזה &quot;{name}&quot; הוסרה מהסל</span>
       <button
@@ -42,7 +42,7 @@ function CartItemCard({ item, onRemove }: { item: ResolvedLine; onRemove: (name:
   const name = item.model?.name ?? (line.modelName || "הדגם");
 
   return (
-    <li data-cart-item className={`rounded-2xl border bg-white p-4 shadow-sm ${item.problem ? "border-error/50" : "border-line"}`}>
+    <li data-cart-item={line.key} tabIndex={-1} className={`rounded-xl border bg-white p-4 outline-none ${item.problem ? "border-error/50" : "border-line"}`}>
       <div className="flex gap-4">
         <ItemThumb item={item} />
         <div className="min-w-0 flex-1">
@@ -63,8 +63,9 @@ function CartItemCard({ item, onRemove }: { item: ResolvedLine; onRemove: (name:
             <button
               type="button"
               aria-label="הקטנת כמות"
-              disabled={line.quantity <= 1}
-              onClick={() => cart.setQuantity(line.key, line.quantity - 1)}
+              // aria-disabled, not disabled: a disabled button would drop the keyboard focus
+              aria-disabled={line.quantity <= 1}
+              onClick={() => line.quantity > 1 && cart.setQuantity(line.key, line.quantity - 1)}
               className={stepButton}
             >
               −
@@ -75,8 +76,8 @@ function CartItemCard({ item, onRemove }: { item: ResolvedLine; onRemove: (name:
             <button
               type="button"
               aria-label="הגדלת כמות"
-              disabled={line.quantity >= MAX_QUANTITY}
-              onClick={() => cart.setQuantity(line.key, line.quantity + 1)}
+              aria-disabled={line.quantity >= MAX_QUANTITY}
+              onClick={() => line.quantity < MAX_QUANTITY && cart.setQuantity(line.key, line.quantity + 1)}
               className={stepButton}
             >
               +
@@ -123,6 +124,11 @@ export default function CartView() {
       onUndo={() => {
         cart.restore(removed.line, removed.index);
         setRemoved(null);
+        // the undo button is gone now, so continue from the item it brought back
+        const key = removed.line.key;
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>(`[data-cart-item="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }),
+        );
       }}
     />
   );
@@ -133,12 +139,12 @@ export default function CartView() {
     return (
       <div className="mx-auto max-w-md space-y-4">
       {notice}
-        <div data-cart-empty className="rounded-3xl border border-line bg-white p-8 text-center shadow-sm">
+        <div data-cart-empty className="rounded-xl border border-line bg-white p-8 text-center">
           <h2 className="text-xl font-bold">הסל שלכם ריק</h2>
           <p className="mt-2 text-brown-soft">בחרו דגם, צבע ומילוי והוסיפו את המזוזה לסל.</p>
           <Link
             href="/"
-            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-8 font-bold text-white transition hover:bg-[#9c7a3e]"
+            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-gold-deep px-8 font-bold text-white transition hover:bg-gold-darker"
           >
             לבחירת מזוזה
           </Link>
@@ -175,15 +181,15 @@ export default function CartView() {
       <section
         aria-label="סיכום ההזמנה"
         data-cart-summary
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white p-4 shadow-[0_-4px_16px_rgba(60,48,40,0.08)] lg:sticky lg:top-16 lg:rounded-3xl lg:border lg:p-6 lg:shadow-sm"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white p-4 shadow-[0_-4px_16px_rgba(60,48,40,0.08)] lg:sticky lg:top-16 lg:rounded-xl lg:border lg:p-6 lg:shadow-none"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 lg:block">
           <div>
             <p className="text-sm text-brown-soft">
-              סה״כ להזמנה <span className="hidden lg:inline">({units} יחידות)</span>
+              סה״כ להזמנה {units > 1 && `(${units} יחידות)`}
             </p>
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <strong data-cart-total className="text-2xl font-bold">
+              <strong data-cart-total aria-live="polite" className="text-2xl font-bold">
                 {formatPrice(totalAgorot)}
               </strong>
               <span className="text-sm text-brown-soft">כולל מע״מ</span>
@@ -196,7 +202,7 @@ export default function CartView() {
               </p>
               <span
                 aria-disabled="true"
-                className="flex min-h-14 shrink-0 whitespace-nowrap cursor-not-allowed items-center justify-center rounded-2xl bg-gold/50 px-6 text-lg font-bold text-white"
+                className="flex min-h-14 shrink-0 whitespace-nowrap cursor-not-allowed items-center justify-center rounded-lg bg-line px-6 text-lg font-bold text-brown-soft"
               >
                 המשך להזמנה
               </span>
@@ -204,7 +210,7 @@ export default function CartView() {
           ) : (
             <Link
               href="/checkout"
-              className="flex min-h-14 shrink-0 whitespace-nowrap items-center justify-center rounded-2xl bg-gold px-6 text-lg font-bold text-white transition hover:bg-[#9c7a3e] lg:mt-4"
+              className="flex min-h-14 shrink-0 whitespace-nowrap items-center justify-center rounded-lg bg-gold-deep px-6 text-lg font-bold text-white transition hover:bg-gold-darker lg:mt-4"
             >
               המשך להזמנה
             </Link>

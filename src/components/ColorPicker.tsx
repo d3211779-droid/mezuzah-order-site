@@ -12,31 +12,24 @@ type Props = {
 export default function ColorPicker({ name, label, value, onChange }: Props) {
   const { colors } = useCatalog();
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-7">
-      {colors.map((color) => {
-        const selected = value === color.id;
-        return (
-          <label key={color.id} className="block cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={color.id}
-              checked={selected}
-              onChange={() => onChange(color.id)}
-              className="peer sr-only"
-            />
-            <span className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-line bg-paper p-3 text-center transition peer-checked:border-gold peer-checked:bg-[#fbf6ed] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
-              <Swatch
-                hex={color.hex}
-                name={color.name}
-                size="lg"
-                className={`h-12 w-12 border-2 ${selected ? "border-gold ring-2 ring-gold-soft" : "border-[#d7cec0]"}`}
-              />
-              <span className="text-sm font-medium">{color.name}</span>
-            </span>
-          </label>
-        );
-      })}
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-x-2 gap-y-4 sm:gap-x-4">
+      {colors.map((color) => (
+        <label key={color.id} className="block w-16 cursor-pointer sm:w-20">
+          <input
+            type="radio"
+            name={name}
+            value={color.id}
+            checked={value === color.id}
+            onChange={() => onChange(color.id)}
+            className="peer sr-only"
+          />
+          {/* chosen = a ring around the circle and a bold name, so it does not depend on colour */}
+          <span className="mx-auto block w-fit rounded-full border-2 border-transparent p-1 leading-none transition peer-checked:border-gold-deep peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold-deep">
+            <Swatch hex={color.hex} name={color.name} size="lg" className="h-12 w-12" />
+          </span>
+          <span className="mt-1 block text-center text-sm leading-tight peer-checked:font-bold">{color.name}</span>
+        </label>
+      ))}
     </div>
   );
 }

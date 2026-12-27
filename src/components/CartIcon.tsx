@@ -32,7 +32,7 @@ export default function CartIcon() {
         <span
           data-cart-badge
           aria-hidden="true"
-          className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-none text-white"
+          className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-deep px-1 text-xs font-bold leading-none text-white"
         >
           {shown}
         </span>

@@ -91,8 +91,8 @@ export function PromoNote({ promo, units }: { promo: Promo | null; units: number
     <p
       role="status"
       data-promo-note={note.kind}
-      className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
-        note.kind === "active" ? "border-[#aed3a4] bg-[#e0f0dc] text-[#2f5f27]" : "border-gold-soft bg-[#fbf6ed] text-brown"
+      className={`rounded-xl px-4 py-3 text-sm font-medium ${
+        note.kind === "active" ? "bg-[#e0f0dc] text-[#2f5f27]" : "bg-white text-brown"
       }`}
     >
       {note.text}

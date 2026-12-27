@@ -82,6 +82,18 @@ type Props = {
 };
 
 /**
+ * The same photo in a tall, narrow box. A mezuzah is tall and thin, so the square photo loses only
+ * empty white at its sides and the mezuzah itself is shown much larger. Give the box a height.
+ */
+export function TallModelImage({ className = "", ...image }: Props) {
+  return (
+    <span className={`relative block w-full overflow-hidden bg-white ${className}`}>
+      <ModelImage {...image} className="!absolute left-1/2 top-0 aspect-square h-full -translate-x-1/2 !rounded-none" />
+    </span>
+  );
+}
+
+/**
  * Model photo inside a fixed white box, with the shared size/centre/straightening so every model looks
  * alike. object-contain keeps the whole mezuzah visible (never cropped). A photo that has an outline
  * mask is cut to it, so its own background (some files have a checkerboard drawn into them) never

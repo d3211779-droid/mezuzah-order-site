@@ -58,7 +58,7 @@ export default function MobileAddBar({ values, anchorRef }: Props) {
         </p>
         <button
           type="submit"
-          className="min-h-14 shrink-0 whitespace-nowrap rounded-2xl bg-gold px-6 text-lg font-bold text-white transition hover:bg-[#9c7a3e] active:scale-[0.99]"
+          className="min-h-14 shrink-0 whitespace-nowrap rounded-lg bg-gold-deep px-6 text-lg font-bold text-white transition hover:bg-gold-darker active:scale-[0.99]"
         >
           הוסף לסל
         </button>
