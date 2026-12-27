@@ -14,14 +14,20 @@ export default function OrderNotes() {
   return (
     <div data-order-notes className="mx-auto max-w-2xl px-4 pb-4 text-center text-sm leading-6 text-brown-soft">
       <p className="font-semibold text-brown">
-        המחיר לבית המזוזה בלבד
-        {cheapest &&
-          (parchments.length === 1
-            ? ` · ${cheapest.name} בתוספת ${formatPrice(cheapest.priceAgorot)}`
-            : ` · קלף בתוספת החל מ־${formatPrice(cheapest.priceAgorot)}`)}
+        {/* inline blocks: a narrow screen breaks between the facts, never inside one */}
+        <span className="mx-2 inline-block">המחיר לבית המזוזה בלבד, כולל מע״מ</span>{" "}
+        {cheapest && (
+          <span className="mx-2 inline-block">
+            {parchments.length === 1
+              ? `${cheapest.name} בתוספת ${formatPrice(cheapest.priceAgorot)}`
+              : `קלף בתוספת החל מ־${formatPrice(cheapest.priceAgorot)}`}
+          </span>
+        )}
       </p>
-      <p>לתוך הבית או לכניסה מקורה ומוגנת</p>
-      <p>איסוף עצמי בתיאום מראש</p>
+      <p>
+        <span className="mx-2 inline-block">לתוך הבית או לכניסה מקורה ומוגנת</span>{" "}
+        <span className="mx-2 inline-block">איסוף עצמי בתיאום מראש</span>
+      </p>
     </div>
   );
 }

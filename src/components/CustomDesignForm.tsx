@@ -19,8 +19,8 @@ const EMPTY: CustomRequestValues = { fullName: "", phone: "", businessName: "", 
 const domId = (key: CustomRequestFieldKey | "file") => `custom-${key}`;
 
 const inputClass = (invalid: boolean) =>
-  `w-full min-h-12 rounded-xl border bg-paper px-4 py-3 text-base outline-none transition focus:border-gold focus:ring-2 focus:ring-gold-soft ${
-    invalid ? "border-error" : "border-[#dccfbd]"
+  `w-full min-h-12 rounded-xl border bg-paper px-4 py-3 text-base outline-none transition focus:border-gold-deep focus:ring-2 focus:ring-gold-soft ${
+    invalid ? "border-error" : "border-field"
   }`;
 
 type Attachment = { file: File; ext: FileExtension };
@@ -74,7 +74,7 @@ function Success({ onAgain }: { onAgain: () => void }) {
       ref={ref}
       tabIndex={-1}
       data-custom-success
-      className="rounded-3xl border border-line bg-white p-6 text-center shadow-sm outline-none md:p-8"
+      className="rounded-xl border border-line bg-white p-6 text-center outline-none md:p-8"
     >
       <div
         aria-hidden="true"
@@ -86,14 +86,14 @@ function Success({ onAgain }: { onAgain: () => void }) {
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link
           href="/"
-          className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-6 font-bold text-white transition hover:bg-[#9c7a3e]"
+          className="inline-flex min-h-12 items-center justify-center rounded-lg bg-gold-deep px-6 font-bold text-white transition hover:bg-gold-darker"
         >
           חזרה לבחירת הדגמים
         </Link>
         <button
           type="button"
           onClick={onAgain}
-          className="min-h-12 rounded-2xl border-2 border-gold px-6 font-semibold text-gold-deep transition hover:bg-[#fbf6ed]"
+          className="min-h-12 rounded-lg border border-gold-deep px-6 font-semibold text-gold-deep transition hover:bg-tint"
         >
           שליחת בקשה נוספת
         </button>
@@ -223,7 +223,7 @@ export default function CustomDesignForm() {
   if (sent) return <Success onAgain={() => setSent(false)} />;
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="rounded-3xl border border-line bg-white p-4 shadow-sm sm:p-6 md:p-7">
+    <form noValidate onSubmit={handleSubmit} className="rounded-xl border border-line bg-white p-4 sm:p-6">
       <div className="space-y-5">
         <Field name="fullName" label="שם מלא" required error={shown("fullName")}>
           <input
@@ -301,7 +301,7 @@ export default function CustomDesignForm() {
           </p>
           <div
             className={`flex flex-col gap-3 rounded-xl border border-dashed bg-paper p-3 sm:flex-row sm:items-center ${
-              fileError ? "border-error" : "border-[#dccfbd]"
+              fileError ? "border-error" : "border-field"
             }`}
           >
             {attachment && (
@@ -314,7 +314,7 @@ export default function CustomDesignForm() {
             )}
             {/* The real file input lies invisibly over the button, so clicking, the keyboard and drag & drop work on it. */}
             <div
-              className={`relative flex min-h-12 items-center justify-center rounded-lg bg-cream-deep px-4 text-center font-semibold transition hover:bg-gold-soft has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold ${
+              className={`relative flex min-h-12 items-center justify-center rounded-lg bg-cream-deep px-4 text-center font-semibold transition hover:bg-gold-soft has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-deep ${
                 attachment ? "shrink-0" : "w-full"
               }`}
             >
@@ -360,7 +360,7 @@ export default function CustomDesignForm() {
         </p>
       )}
       {notice && (
-        <p role="alert" data-custom-notice className="mt-5 rounded-xl border border-gold bg-[#fbf6ed] p-4 font-medium">
+        <p role="alert" data-custom-notice className="mt-5 rounded-xl border border-gold-deep bg-tint p-4 font-medium">
           {notice}
         </p>
       )}
@@ -368,7 +368,7 @@ export default function CustomDesignForm() {
       <button
         type="submit"
         disabled={saving || checkingFile}
-        className="mt-6 min-h-14 w-full rounded-2xl bg-gold px-6 text-lg font-bold text-white transition hover:bg-[#9c7a3e] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-6 min-h-14 w-full rounded-lg bg-gold-deep px-6 text-lg font-bold text-white transition hover:bg-gold-darker active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {saving ? "שולח…" : "שליחת בקשה"}
       </button>

@@ -22,8 +22,8 @@ import ConfirmationScreen from "./ConfirmationScreen";
 import Skeleton from "./Skeleton";
 
 const inputClass = (invalid: boolean) =>
-  `w-full min-h-12 rounded-xl border bg-paper px-4 py-3 text-base outline-none transition focus:border-gold focus:ring-2 focus:ring-gold-soft ${
-    invalid ? "border-error" : "border-[#dccfbd]"
+  `w-full min-h-12 rounded-xl border bg-paper px-4 py-3 text-base outline-none transition focus:border-gold-deep focus:ring-2 focus:ring-gold-soft ${
+    invalid ? "border-error" : "border-field"
   }`;
 
 const PRICE_CHANGED_TEXT =
@@ -54,12 +54,12 @@ export default function CheckoutView() {
 
   if (cart.lines.length === 0) {
     return (
-      <div data-checkout-empty className="mx-auto max-w-md rounded-3xl border border-line bg-white p-8 text-center shadow-sm">
+      <div data-checkout-empty className="mx-auto max-w-md rounded-xl border border-line bg-white p-8 text-center">
         <h2 className="text-xl font-bold">הסל שלכם ריק</h2>
         <p className="mt-2 text-brown-soft">כדי להזמין, הוסיפו קודם מזוזה לסל.</p>
         <Link
           href="/"
-          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-gold px-8 font-bold text-white transition hover:bg-[#9c7a3e]"
+          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-gold-deep px-8 font-bold text-white transition hover:bg-gold-darker"
         >
           לבחירת מזוזה
         </Link>
@@ -136,14 +136,14 @@ export default function CheckoutView() {
             id="checkout-notice"
             role="alert"
             data-checkout-notice={notice.kind}
-            className="rounded-2xl border border-gold bg-[#fbf6ed] p-4 font-medium text-brown"
+            className="rounded-xl border border-gold-deep bg-tint p-4 font-medium text-brown"
           >
             {notice.text}
           </p>
         )}
 
         {hasProblems && (
-          <p role="alert" className="rounded-2xl border border-error/50 bg-[#fbeceb] p-4 text-sm font-medium text-error">
+          <p role="alert" className="rounded-xl border border-error/50 bg-[#fbeceb] p-4 text-sm font-medium text-error">
             יש בסל פריטים שאינם זמינים יותר.{" "}
             <Link href="/cart" className="underline underline-offset-4">
               חזרה לסל להסרתם
@@ -151,8 +151,8 @@ export default function CheckoutView() {
           </p>
         )}
 
-        <section aria-labelledby="details-title" className="rounded-3xl border border-line bg-white p-4 shadow-sm sm:p-5 md:p-7">
-          <h2 id="details-title" className="mb-5 text-2xl font-bold">
+        <section aria-labelledby="details-title" className="rounded-xl border border-line bg-white p-4 sm:p-6">
+          <h2 id="details-title" className="mb-5 text-xl font-bold">
             פרטים ליצירת קשר
           </h2>
           <div className="space-y-5">
@@ -163,6 +163,7 @@ export default function CheckoutView() {
               <input
                 id="fullName"
                 type="text"
+                required
                 autoComplete="name"
                 value={values.fullName}
                 onChange={(e) => update("fullName", e.target.value)}
@@ -185,6 +186,7 @@ export default function CheckoutView() {
               <input
                 id="phone"
                 type="tel"
+                required
                 inputMode="tel"
                 autoComplete="tel"
                 dir="ltr"
@@ -220,7 +222,7 @@ export default function CheckoutView() {
         </section>
       </div>
 
-      <aside aria-label="סיכום הסל" className="rounded-3xl bg-brown p-5 text-white md:p-6 lg:sticky lg:top-16">
+      <aside aria-label="סיכום הסל" className="rounded-xl bg-brown p-5 text-white lg:sticky lg:top-16">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="text-lg font-bold">סיכום ההזמנה</h2>
           <Link href="/cart" className="text-sm font-semibold text-[#e7d6b6] underline underline-offset-4">
@@ -270,8 +272,7 @@ export default function CheckoutView() {
             <span className="text-xs text-[#d9c39a]">כולל מע״מ</span>
           </span>
         </p>
-        <p className="mt-2 text-xs text-[#d9c39a]">אין תשלום באתר. ניצור איתך קשר לסגירת התשלום והאספקה.</p>
-        <p className="mt-1 text-xs text-[#d9c39a]">איסוף עצמי בתיאום מראש.</p>
+        <p className="mt-2 text-sm text-[#d9c39a]">אין תשלום באתר. ניצור איתכם קשר לתיאום התשלום והאיסוף העצמי.</p>
 
         {attempted && Object.keys(errors).length > 0 && (
           <p role="alert" className="mt-4 rounded-xl bg-white/10 p-3 text-sm">
@@ -282,7 +283,7 @@ export default function CheckoutView() {
         <button
           type="submit"
           disabled={saving || hasProblems}
-          className="mt-5 min-h-14 w-full rounded-2xl bg-gold px-6 text-lg font-bold text-white transition hover:bg-[#9c7a3e] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-5 min-h-14 w-full rounded-lg bg-gold-soft px-6 text-lg font-bold text-brown transition hover:bg-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? "שולח…" : "שלח הזמנה"}
         </button>

@@ -42,7 +42,7 @@ export default function CatalogSection({ initialModelId = null }: { initialModel
 function CatalogUnavailable() {
   return (
     <section role="alert" className="mx-auto max-w-xl px-4 pb-16 text-center">
-      <div className="rounded-3xl border border-line bg-white p-8 shadow-sm">
+      <div className="rounded-xl border border-line bg-white p-8">
         <h2 className="text-xl font-bold">לא הצלחנו לטעון את הקטלוג כרגע</h2>
         <p className="mt-2 text-brown-soft">זו תקלה זמנית. נסו לרענן את הדף בעוד רגע.</p>
         <RetryButton />

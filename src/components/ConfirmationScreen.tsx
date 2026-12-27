@@ -34,7 +34,7 @@ export default function ConfirmationScreen({ customerName, orderNumber, totalAgo
       aria-labelledby="confirmation-title"
       className="mx-auto max-w-xl pb-16 outline-none"
     >
-      <div className="rounded-3xl border border-line bg-white p-6 text-center shadow-sm md:p-8">
+      <div className="rounded-xl border border-line bg-white p-6 text-center md:p-8">
         <div
           aria-hidden="true"
           className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gold-soft text-3xl text-gold-deep"
@@ -49,7 +49,7 @@ export default function ConfirmationScreen({ customerName, orderNumber, totalAgo
         </p>
         <p className="mt-2 whitespace-pre-line text-brown-soft">{confirmationMessage}</p>
 
-        <div className="mt-6 rounded-2xl bg-cream p-4 text-right">
+        <div className="mt-6 rounded-lg bg-cream p-4 text-right">
           <p className="mb-3 text-sm font-medium text-gold-deep">סיכום ההזמנה</p>
           <ul className="divide-y divide-line">
             {items.map((item) => (
@@ -78,7 +78,7 @@ export default function ConfirmationScreen({ customerName, orderNumber, totalAgo
 
         <Link
           href="/"
-          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-2xl border-2 border-gold px-6 font-semibold text-gold-deep transition hover:bg-[#fbf6ed] sm:w-auto"
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-gold-deep px-6 font-semibold text-gold-deep transition hover:bg-tint sm:w-auto"
         >
           הזמנה חדשה
         </Link>

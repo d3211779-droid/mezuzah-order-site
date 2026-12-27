@@ -16,7 +16,7 @@ export default function PromoBanner() {
 
   return (
     <div className="px-4 pb-5">
-      <div data-promo-banner className="mx-auto max-w-3xl rounded-2xl border border-gold-soft bg-[#fbf6ed] px-4 py-3 text-center">
+      <div data-promo-banner className="mx-auto max-w-3xl rounded-xl bg-white px-4 py-3 text-center">
         <p className="font-bold text-brown">{title}</p>
         {promo.subtitle && <p className="mt-0.5 text-sm text-brown-soft">{promo.subtitle}</p>}
       </div>

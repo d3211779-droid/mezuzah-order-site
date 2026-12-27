@@ -10,6 +10,12 @@
   --color-gold-deep: #85672b;
   --color-gold-soft: #e7d6b6;
   --color-line: #e8ddca;
+  /* hover of the main buttons */
+  --color-gold-darker: #6f5522;
+  /* text-field borders: 3:1 against the field, so its edge is visible */
+  --color-field: #978467;
+  /* the light surface behind a chosen option */
+  --color-tint: #fbf6ed;
   --color-error: #a3322b;
   --font-sans: var(--font-heebo), system-ui, sans-serif;
 }
@@ -28,4 +34,12 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-gold);
   outline-offset: 2px;
+}
+
+/* Customer pages only (they all have the site bar): the ring needs 3:1 against the cream background. */
+body:has([data-site-bar]) :focus-visible {
+  outline-color: var(--color-gold-deep);
+}
+body:has([data-site-bar]) .bg-brown :focus-visible {
+  outline-color: var(--color-gold-soft);
 }
