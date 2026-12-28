@@ -79,16 +79,28 @@ type Props = {
   sizes: string;
   preload?: boolean;
   tint?: Tint;
+  /** Serve the photo file as it is, without re-compressing it. */
+  original?: boolean;
 };
 
 /**
  * The same photo in a tall, narrow box. A mezuzah is tall and thin, so the square photo loses only
  * empty white at its sides and the mezuzah itself is shown much larger. Give the box a height.
+ *
+ * `stage` puts the untouched photo on the warm backdrop and enlarges it until only a thin margin is
+ * left around the mezuzah, by the same factor for every model, so their proportions stay comparable.
  */
-export function TallModelImage({ className = "", ...image }: Props) {
+export function TallModelImage({ className = "", stage = false, ...image }: Props & { stage?: boolean }) {
+  // Only a photo with an outline mask can stand on the backdrop: an uploaded one brings its own.
+  const staged = stage && !!image.model.maskBodyUrl;
   return (
-    <span className={`relative block w-full overflow-hidden bg-white ${className}`}>
-      <ModelImage {...image} className="!absolute left-1/2 top-0 aspect-square h-full -translate-x-1/2 !rounded-none" />
+    <span className={`relative block w-full overflow-hidden ${staged ? "bg-stage" : "bg-white"} ${className}`}>
+      <ModelImage
+        {...image}
+        className={`!absolute left-1/2 aspect-square -translate-x-1/2 !rounded-none ${
+          staged ? "top-[-8%] h-[116%] !bg-transparent" : "top-0 h-full"
+        }`}
+      />
     </span>
   );
 }
@@ -106,6 +118,7 @@ export default function ModelImage({
   sizes,
   preload = false,
   tint,
+  original = false,
 }: Props) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -130,7 +143,7 @@ export default function ModelImage({
               src={model.imageUrl}
               alt={`מזוזה בדגם ${model.name}`}
               // Photos uploaded from the admin panel live on Supabase Storage (remote URL).
-              unoptimized={!model.imageUrl.startsWith("/")}
+              unoptimized={original || !model.imageUrl.startsWith("/")}
               fill
               preload={preload}
               sizes={sizes}

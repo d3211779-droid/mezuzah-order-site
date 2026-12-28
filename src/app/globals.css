@@ -16,6 +16,8 @@
   --color-field: #978467;
   /* the light surface behind a chosen option */
   --color-tint: #fbf6ed;
+  /* the backdrop behind the product photos, so the white mezuzah stands out untouched */
+  --color-stage: #e6decf;
   --color-error: #a3322b;
   --font-sans: var(--font-heebo), system-ui, sans-serif;
 }
