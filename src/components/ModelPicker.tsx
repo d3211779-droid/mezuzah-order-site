@@ -5,9 +5,6 @@ import { formatPrice } from "@/lib/money";
 import { TallModelImage } from "./ModelImage";
 import { OptionCheck, optionTile } from "./option";
 
-/** Only for comparing: the engraving is darkened, because white on white is hard to tell apart. */
-const COMPARE_TINT = { bodyHex: null, fillHex: "#8a7560" };
-
 type Props = {
   value: string | null;
   onChange: (id: string) => void;
@@ -68,7 +65,7 @@ export default function ModelPicker({ value, onChange }: Props) {
           כרגע לא ניתן להזמין – המחירים יעודכנו בקרוב.
         </p>
       )}
-      <div role="radiogroup" aria-label="דגם" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div role="radiogroup" aria-label="דגם" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {designs.map((design, index) => {
           const chosen = design.options.find((o) => o.model.id === value)?.model;
           const model =
@@ -100,9 +97,10 @@ export default function ModelPicker({ value, onChange }: Props) {
               <span className={`flex h-full flex-col overflow-hidden ${optionTile}`}>
                 <TallModelImage
                   model={model}
-                  tint={COMPARE_TINT}
-                  className={`aspect-[4/5] ${orderable ? "" : "opacity-60"}`}
-                  sizes="(min-width: 1280px) 220px, (min-width: 640px) 440px, 58vw"
+                  stage
+                  original
+                  className={`aspect-[5/9] md:aspect-[2/5] ${orderable ? "" : "opacity-60"}`}
+                  sizes="100vw"
                   preload={index < 2}
                 />
                 <span className="flex flex-col px-3 py-2.5">
@@ -152,7 +150,7 @@ export default function ModelPicker({ value, onChange }: Props) {
                     className="peer sr-only"
                   />
                   <span className={`flex flex-col overflow-hidden ${optionTile} peer-checked:[&_[data-size-name]]:bg-gold-deep peer-checked:[&_[data-size-name]]:text-white`}>
-                    <TallModelImage model={model} tint={COMPARE_TINT} className="h-48" sizes="192px" />
+                    <TallModelImage model={model} stage original className="h-56" sizes="100vw" />
                     <span
                       data-size-name
                       className="flex min-h-11 w-full flex-col items-center justify-center px-1 py-1 text-base font-bold"

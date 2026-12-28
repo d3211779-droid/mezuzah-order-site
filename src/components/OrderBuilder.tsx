@@ -192,7 +192,6 @@ export default function OrderBuilder({ initialModelId = null }: { initialModelId
             id="section-model"
             step={1}
             title="דגם"
-            hint="העיטור מוכהה בתמונות כדי שיהיה קל להשוות."
             error={shown("model")}
           >
             <ModelPicker
